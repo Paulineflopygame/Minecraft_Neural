@@ -9,6 +9,7 @@
   "uncompressed_bytes": 217167550,
   "null_class": {
     "name": "Null",
+    "image_size": [320, 180],
     "dataset": "yiklunchow/caltech256raw",
     "version": 1,
     "url": "https://api.kaggle.com/v1/datasets/download/yiklunchow/caltech256raw?datasetVersionNumber=1",

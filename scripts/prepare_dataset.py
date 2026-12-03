@@ -43,11 +43,28 @@ def fingerprint(folder):
     return len(files), digest.hexdigest()
 
 
+def resize_receipt(spec):
+    width, height = spec['image_size']
+    return f'.resize-v1-{width}x{height}-{spec["sha256"]}.sha256'
+
+
 def validate_class(folder, item):
+    """Devuelve False para una muestra Null original pendiente de escalar."""
     if folder.is_symlink() or not folder.is_dir() or any(p.is_dir() for p in folder.iterdir()):
         raise DatasetError(f'Carpeta inesperada o enlace: {folder}')
-    if fingerprint(folder) != (item['files'], item['sha256']):
-        raise DatasetError(f'Imágenes ausentes, añadidas o modificadas en {folder.name}.')
+    count, digest = fingerprint(folder)
+    if 'image_size' in item:
+        receipt = folder / resize_receipt(item)
+        if receipt.is_symlink():
+            raise DatasetError(f'Enlace inesperado: {receipt}')
+        if receipt.is_file():
+            if count == item['files'] and receipt.read_bytes() == digest.encode('ascii'):
+                return True
+        elif (count, digest) == (item['files'], item['sha256']):
+            return False
+    elif (count, digest) == (item['files'], item['sha256']):
+        return True
+    raise DatasetError(f'Imágenes ausentes, añadidas o modificadas en {folder.name}.')
 
 
 def validate_dataset(root, manifest):
@@ -60,8 +77,11 @@ def validate_dataset(root, manifest):
     actual = {p.name for p in root.iterdir() if p.is_dir()}
     if actual != expected:
         raise DatasetError('Las carpetas no coinciden con las clases del dataset.')
+    ready = True
     for item in classes:
-        validate_class(root / item['name'], item)
+        if not validate_class(root / item['name'], item):
+            ready = False
+    return ready
 
 
 def download_archive(destination, manifest, report, *, source_option='--dataset-source'):
@@ -229,9 +249,25 @@ def stage_null(staged, source, spec, temp, report):
         extract_null_sample(source, staged, spec)
     elif source.is_dir():
         copy_images(source, staged)
+        if 'image_size' in spec:
+            receipt = source / resize_receipt(spec)
+            if receipt.is_symlink():
+                raise DatasetError(f'Enlace inesperado: {receipt}')
+            if receipt.is_file():
+                shutil.copy2(receipt, staged / receipt.name)
     else:
         raise DatasetError(f'No existe el origen de Null: {source}')
-    validate_class(staged, spec)
+    if not validate_class(staged, spec):
+        from PIL import Image, ImageOps
+
+        size = tuple(spec['image_size'])
+        for path in staged.glob('*.jpg'):
+            with Image.open(path) as image:
+                rgb = ImageOps.exif_transpose(image).convert('RGB')
+                resized = ImageOps.fit(rgb, size, method=Image.Resampling.LANCZOS)
+            resized.save(path, format='JPEG', quality=90)
+        _, digest = fingerprint(staged)
+        (staged / resize_receipt(spec)).write_text(digest, encoding='ascii')
     report(f"[Dataset] Null verificada: {spec['files']} imágenes de {spec['categories']} categorías.")
 
 
@@ -241,18 +277,20 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
     destination = Path(destination).absolute()
     if destination.is_symlink():
         raise DatasetError('El destino del dataset no puede ser un enlace.')
+    backup = destination.parent / '.dataset-null-backup'
     installed = destination.exists()
     null = manifest.get('null_class')
+    upgrade = False
     if installed:
         try:
-            validate_dataset(destination, manifest)
+            upgrade = not validate_dataset(destination, manifest)
         except (DatasetError, OSError) as exc:
             raise DatasetError(
                 f'El dataset existente en {destination} está incompleto o es distinto: {exc} '
                 'Se conserva sin cambios. Muévelo a otra carpeta antes de repetir, '
                 'o usa --skip-dataset para seguir trabajando con él.'
             ) from exc
-        if not null or (destination / null['name']).is_dir():
+        if not upgrade and (not null or (destination / null['name']).is_dir()):
             report(f'[Dataset] Verificado y reutilizado: {destination}')
             return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -271,7 +309,15 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
             if installed:
                 # Actualizar solo la nueva clase de una instalación con los 41 biomas.
                 target = destination / null['name']
-                if null_source is None and source is not None:
+                if backup.exists() and not target.exists():
+                    # Tras un corte entre los dos renombrados se recupera la muestra original.
+                    if validate_class(backup, null):
+                        raise DatasetError(f'Copia de recuperación inesperada: {backup}')
+                    backup.rename(target)
+                    upgrade = True
+                if upgrade:
+                    null_source = target
+                elif null_source is None and source is not None:
                     null_source = read_biome_source(source, manifest, temp).get(null['name'])
                 stage_null(staged, null_source, null, temp, report)
             else:
@@ -279,9 +325,24 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
                 bundled_null = stage_biomes(staged, source, manifest, temp, report)
                 if null:
                     stage_null(staged / null['name'], null_source or bundled_null, null, temp, report)
-            if target.exists() or target.is_symlink():
+            if upgrade:
+                # Conservar también los archivos auxiliares que el usuario haya guardado.
+                for path in target.iterdir():
+                    if path.suffix.lower() not in IMAGE_EXTENSIONS:
+                        shutil.copy2(path, staged / path.name, follow_symlinks=False)
+                if backup.exists() or backup.is_symlink():
+                    raise DatasetError(f'Ya existe la copia de recuperación {backup}.')
+                target.rename(backup)
+                try:
+                    staged.rename(target)
+                except BaseException:
+                    backup.rename(target)
+                    raise
+                shutil.rmtree(backup)
+            elif target.exists() or target.is_symlink():
                 raise DatasetError('El destino apareció durante la preparación; no se sobrescribe.')
-            staged.rename(target)
+            else:
+                staged.rename(target)
         report(f'[Dataset] Listo: {destination}')
         return destination
     finally:

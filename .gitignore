@@ -20,5 +20,6 @@ __pycache__/
 /minecraft_biomas/null_class/
 /minecraft_biomas/.dataset-tmp-*/
 /minecraft_biomas/.dataset-install.lock/
+/minecraft_biomas/.dataset-null-backup/
 desktop.ini
 Thumbs.db

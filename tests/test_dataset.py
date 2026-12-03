@@ -107,6 +107,45 @@ class DatasetTests(unittest.TestCase):
         self.prepare(null_source=archive)
         self.assertEqual(fingerprint(self.dest / 'Null'), fingerprint(expected))
 
+    def test_resize_zip_upgrade_and_reuse(self):
+        from PIL import Image
+
+        archive, expected = self.caltech_source()
+        spec = self.manifest['null_class']
+        with zipfile.ZipFile(archive, 'w') as zipped:
+            for path, size in zip(sorted(expected.iterdir()), [(110, 30), (20, 70)]):
+                Image.new('L', size, 127).save(path)
+                category, number = path.name.rsplit('_', 1)
+                zipped.write(path, f'Caltech256/{category}/{category[:3]}_{number}')
+        spec['files'], spec['sha256'] = fingerprint(expected)
+        spec['sample_bytes'] = sum(p.stat().st_size for p in expected.iterdir())
+        self.prepare(null_source=archive)  # Instalación de la versión anterior.
+        target = self.dest / 'Null'
+        (target / 'notas.txt').write_text('personal')
+        spec['image_size'] = [320, 180]
+        with patch('scripts.prepare_dataset.download_archive', side_effect=AssertionError):
+            with patch('PIL.ImageOps.fit', side_effect=OSError('interrumpido')):
+                with self.assertRaises(OSError):
+                    self.prepare()
+            self.assertEqual(fingerprint(target)[1], spec['sha256'])
+            self.prepare()
+            self.assertEqual((target / 'notas.txt').read_text(), 'personal')
+            photos = sorted(target.glob('*.jpg'))
+            timestamps = [p.stat().st_mtime_ns for p in photos]
+            for photo in photos:
+                with Image.open(photo) as image:
+                    self.assertEqual((image.size, image.mode, image.format), ((320, 180), 'RGB', 'JPEG'))
+            self.prepare()
+            self.assertEqual([p.stat().st_mtime_ns for p in photos], timestamps)
+            for name, source in [('zip', archive), ('prepared', target)]:
+                other = self.root / name
+                prepare_dataset(other, self.source, null_source=source, manifest=self.manifest,
+                                report=lambda _: None)
+                self.assertEqual(fingerprint(other / 'Null'), fingerprint(target))
+            photos[0].write_bytes(b'personal')
+            with self.assertRaisesRegex(DatasetError, 'Null'):
+                self.prepare()
+
     def test_existing_modified_null_is_preserved(self):
         archive, _ = self.caltech_source()
         self.prepare(null_source=archive)

@@ -246,6 +246,18 @@ def main() -> int:
     if not args.dataset_only:
         check_prerequisites()
     if not args.skip_dataset:
+        try:
+            from PIL.Image import Resampling  # Disponible desde Pillow 9.1.
+        except ImportError:
+            python = env_python()
+            if not python.is_file():
+                venv.EnvBuilder(with_pip=True).create(ENV_DIR)
+            probe = subprocess.run([str(python), "-c", "from PIL.Image import Resampling"],
+                                   capture_output=True)
+            if probe.returncode:
+                call(str(python), "-m", "pip", "install", "Pillow>=10")
+            return subprocess.run([str(python), str(ROOT / "setup.py"), *sys.argv[1:]],
+                                  cwd=Path.cwd(), check=False).returncode
         prepare_dataset(PROJECT / "minecraft_biomas", args.dataset_source,
                         null_source=args.null_source, report=say)
     if args.dataset_only:

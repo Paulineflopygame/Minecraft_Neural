@@ -195,8 +195,9 @@ La clase **Null** reúne **2.048 imágenes**, ocho por cada una de las 256 categ
 de Caltech-256 (Griffin, Holub y Perona). Incluye bonsáis, palmeras, perros,
 cucharas, cuchillos, cometas y galaxias. El instalador reproduce la misma selección
 en cada equipo y la guarda en `minecraft_biomas/minecraft_biomas/Null`. La primera
-descarga de Caltech ocupa 1,14 GB. La muestra instalada ocupa unos 88 MB y Git la
-ignora. [Caltech-256 Raw v1 en Kaggle](https://www.kaggle.com/datasets/yiklunchow/caltech256raw/versions/1) · [Publicación de Caltech](https://data.caltech.edu/records/nyy15-4j048)
+descarga de Caltech ocupa 1,14 GB. Las fotos se guardan en JPEG RGB de **320 × 180 píxeles**, como las capturas
+de Minecraft. El instalador conserva la proporción y recorta el centro a 16:9.
+También convierte una muestra anterior desde disco. Git ignora estos archivos. [Caltech-256 Raw v1 en Kaggle](https://www.kaggle.com/datasets/yiklunchow/caltech256raw/versions/1) · [Publicación de Caltech](https://data.caltech.edu/records/nyy15-4j048)
 
 Si ya tienes los 41 biomas preparados, vuelve a ejecutar `setup.py`. El instalador
 comprueba sus huellas y añade únicamente `Null`. Las siguientes ejecuciones
