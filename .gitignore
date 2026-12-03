@@ -17,6 +17,7 @@ __pycache__/
 
 # Dataset reproducible y temporales de su preparación
 /minecraft_biomas/minecraft_biomas/
+/minecraft_biomas/null_class/
 /minecraft_biomas/.dataset-tmp-*/
 /minecraft_biomas/.dataset-install.lock/
 desktop.ini

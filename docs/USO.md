@@ -8,7 +8,7 @@ Instalación y ejecución: [README](../README.md). Arquitecturas: [ARQUITECTURAS
 - **Explorar carpeta raíz…**: añade sus subcarpetas inmediatas como candidatos a bioma, inicialmente sin marcar para que elijas los que te interesan. Con el instalador, la carpeta raíz propuesta es `minecraft_biomas/minecraft_biomas`, con nombres de bioma ya convertidos. Si usas datos originales fuera del proyecto, elige `preprocessed_data`.
 - Doble clic en una fila para cambiar **Usar: Sí/No**. Solo las filas con Sí entran en el modelo. Puedes quitar filas sin eliminar archivos.
 - **Renombrar** cambia la etiqueta visible: por ejemplo, `biome_1` → `Llanura`, siempre que hayas comprobado que ese ID representa ese bioma. No cambia nombres en disco ni combina carpetas.
-- Escoge entre **5 y 10 biomas** entre todos los disponibles. El contador muestra cuántos has marcado y Train solo se habilita dentro de ese intervalo. La última capa se crea automáticamente con exactamente ese número de salidas. No se seleccionan automáticamente los seis mayores.
+- Escoge entre **5 y 10 clases**. Para entrenar con imágenes ajenas a Minecraft, haz doble clic en **Null** y en los biomas que quieras incluir. Cada fila marcada aporta una salida a la red. Con cinco biomas y `Null`, **Probar imagen** mostrará seis porcentajes.
 - **Guardar selección** almacena rutas y nombres en JSON; **Cargar selección** añade carpetas que no estén ya en la lista. Si quieres sustituir la selección, quita primero las filas anteriores. Las rutas son locales: si mueves carpetas, vuelve a seleccionarlas.
 
 Formatos: PNG, JPG/JPEG, BMP y WebP. Se requieren al menos 10 imágenes distintas por clase; para resultados útiles se necesitan bastantes más y variedad real. Las clases deben tener nombres únicos y carpetas sin solapamiento. Los nombres elegidos se guardan con el modelo y se usan al predecir.
@@ -21,7 +21,7 @@ Modifica épocas, batch, resolución (32/64/96/128), learning rate, semilla, val
 - **Validación: 0**: 80 % entrenamiento, 0 % validación, 20 % test. Se conserva el modelo de la última época.
 - **Validación: 16**: aproximadamente 64 % entrenamiento, 16 % validación, 20 % test. Se evalúa validación por época y se conserva el modelo según el criterio elegido: menor pérdida (`val_loss`) o mayor F1 macro (`val_macro_f1`). En empates se conserva la primera época que obtuvo el mejor valor. No se usa el test para escogerlo. Hay redondeos a imágenes enteras.
 - Para experimentar con configuraciones, utiliza validación y reserva el test para la evaluación final. Mirar repetidamente el test para elegir parámetros sesga su interpretación.
-- Cada Train empieza desde cero, no continúa un entrenamiento anterior. Cargar un modelo sirve para inferencia y visualizar resultados, no para reanudar Adam.
+- **Reutilizar pesos** permite continuar con las mismas clases en el mismo orden y un optimizador nuevo. Para incorporar `Null` a una selección antigua, desactiva esa casilla y entrena con la nueva selección.
 - Antes de dividir se retiran copias con píxeles RGB idénticos. Duplicados con etiquetas distintas o imágenes corruptas se notifican como error para corregir el dataset. No se modifican las imágenes originales.
 - La interfaz mantiene la respuesta mientras entrena; muestra barra de progreso y métricas por época. Cancelar se comprueba entre imágenes/lotes. Una operación cancelada no reemplaza el modelo activo.
 

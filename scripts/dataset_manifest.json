@@ -7,6 +7,19 @@
   "archive_sha256": "ba3e8fbcd88afca0b115a7ff974352c99e873ca696e3cc6400d51b671821dcee",
   "files": 22169,
   "uncompressed_bytes": 217167550,
+  "null_class": {
+    "name": "Null",
+    "dataset": "yiklunchow/caltech256raw",
+    "version": 1,
+    "url": "https://api.kaggle.com/v1/datasets/download/yiklunchow/caltech256raw?datasetVersionNumber=1",
+    "source_page": "https://www.kaggle.com/datasets/yiklunchow/caltech256raw",
+    "archive_bytes": 1137044782,
+    "categories": 256,
+    "per_category": 8,
+    "files": 2048,
+    "sample_bytes": 87966371,
+    "sha256": "ed0a7a5359bd5aa3346f1b87a152022c9a3feff15b145148ad2277a40d6d988b"
+  },
   "classes": {
     "1": {
       "name": "Plains",

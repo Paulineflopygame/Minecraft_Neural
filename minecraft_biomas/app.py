@@ -20,7 +20,6 @@ from architectures import ORIGINAL, PRESETS, validate_architecture
 
 BASE = Path(__file__).resolve().parent
 OUTPUT = BASE.parent / "OutPut"
-NULL_CLASS_DIR = BASE/ "null_class"
 
 
 class App(tk.Tk):
@@ -36,7 +35,6 @@ class App(tk.Tk):
         self.history = []
         self.controls = []
         self.canvases = {}
-        self.null_class = 0
         style = ttk.Style(self)
         style.theme_use("clam")
         style.configure("TButton", padding=7)
@@ -663,9 +661,6 @@ class App(tk.Tk):
         return result
 
     def add_folder(self):
-        if not self.null_class:
-            self.launch(lambda: self.scan([NULL_CLASS_DIR]) , "folders")
-            self.null_class = 1
         path = filedialog.askdirectory(
             title="Selecciona una carpeta que represente UN bioma"
         )

@@ -18,16 +18,16 @@ un profesor). No necesita copiar archivos ni entornos virtuales de otro ordenado
    para descargar los modelos históricos `.pth` y las imágenes publicadas mediante LFS.
    En PowerShell ejecuta una vez:
 
-   ``powershell
+   ```powershell
    git lfs install
-   ``
+   ```
 
 4. Instala [PyCharm](https://www.jetbrains.com/pycharm/download/).
 5. Si quieres entrenar con **CUDA**, necesitas una GPU NVIDIA con controlador compatible
    y actualizado. **Sin GPU NVIDIA también funciona**: se instalará PyTorch para CPU.
 
 > Los modelos históricos de Git LFS y las dependencias pueden requerir varios GB.
-> Para preparar el dataset se necesita además al menos 1 GiB de espacio temporal.
+> Para la primera descarga de los dos datasets conviene disponer de 2 GiB libres adicionales.
 
 ### 2. Clonar desde PyCharm
 
@@ -35,9 +35,9 @@ un profesor). No necesita copiar archivos ni entornos virtuales de otro ordenado
    (si ya tienes otro proyecto abierto: **Git → Clone**).
 2. En **URL** pega:
 
-   ``text
-   https://github.com/Pabloflopygame/Minecraft_Neural.git
-   ``
+   ```text
+   https://github.com/Paulineflopygame/Minecraft_Neural.git
+   ```
 
 3. Elige una carpeta local vacía (por ejemplo
    `C:\Users\Profesor\PycharmProjects\Minecraft_Neural`) y pulsa **Clone**.
@@ -72,7 +72,7 @@ Después ejecuta **desde la raíz**, donde están `README.md` y `setup.py`:
 py -3.12 setup.py
 ```
 
-La primera ejecución descarga y comprueba el dataset público, crea `.venv`,
+La primera ejecución descarga y comprueba los 41 biomas y la clase `Null`, crea `.venv`,
 instala PyTorch/torchvision y las dependencias de `minecraft_biomas/requirements.txt`,
 verifica el entorno y **abre automáticamente la aplicación gráfica**.
 No hace falta ejecutar `pip install` manualmente. La descarga total puede ser
@@ -84,9 +84,8 @@ Si quieres forzar CPU aunque tengas NVIDIA:
 py -3.12 setup.py --cpu
 ```
 
-Si el dataset no se puede descargar de Kaggle, consulta la sección
-[Dataset reproducible](#dataset-reproducible): puedes descargarlo desde la web
-e importarlo con `--dataset-source`. Para abrir la app sin descargar datos:
+También puedes importar los ZIP de Kaggle desde disco, como se explica en
+[Dataset reproducible](#dataset-reproducible). Para abrir la app con datos propios, ejecuta
 
 ```powershell
 py -3.12 setup.py --skip-dataset
@@ -115,8 +114,9 @@ vuelve a indicar `--cpu`.
 En la ventana **Biomas de Minecraft** tienes dos formas de comprobarlo:
 
 - **Entrenar desde cero:** pulsa **Explorar carpeta raíz…**, acepta la ruta del
-  dataset preparado, activa entre **5 y 10 biomas**, configura el entrenamiento
-  y comienza. El cálculo se realiza **localmente** en CPU o CUDA del ordenador.
+  dataset preparado y activa entre **5 y 10 clases**. Para reconocer imágenes ajenas
+  a Minecraft, marca **Null** junto con tus biomas. Por ejemplo, cinco biomas y
+  `Null` dan seis salidas. Configura el entrenamiento y pulsa **Entrenar**.
 - **Cargar un modelo ya entrenado:** pulsa **Cargar modelo / resultados…**
   y escoge un `biomas_cnn.pth` de `minecraft_biomas/resultados/`. Esto permite
   ver resultados y probar imágenes sin volver a entrenar; **requiere haber
@@ -129,6 +129,8 @@ seleccionar su nueva raíz. En versiones anteriores conserva `resultados.json`
 junto al modelo para recuperar las rutas originales.
 
 Con **Reutilizar pesos** activado, **Entrenar** parte de los pesos de la versión activa.
+Si la versión anterior carece de `Null`, desactiva **Reutilizar pesos** para entrenar
+con la nueva lista de clases.
 Las épocas indican cuántas épocas adicionales entrenar. El optimizador y su plan de
 learning rate comienzan con los ajustes visibles. Cada iteración se guarda en una
 carpeta nueva de `OutPut/`. En **Resultados → Guardar copia como…** puedes conservar
@@ -154,7 +156,7 @@ Si quieres comprobar además el código con los tests:
 | `py -3.12` no se reconoce | Instala Python 3.12 para Windows y comprueba `py -3.12 --version`. |
 | Falta `tkinter` | Reinstala Python incluyendo Tcl/Tk y IDLE. |
 | No se detecta CUDA o falla su instalación | Actualiza el driver NVIDIA o prueba `py -3.12 setup.py --cpu`. |
-| Error al descargar Kaggle | Usa el ZIP original con `--dataset-source` o abre con `--skip-dataset`. |
+| Error al descargar Kaggle | Usa `--dataset-source` para los biomas o `--null-source` para Caltech-256. |
 | Un `.pth` no carga y ocupa ~130 bytes | No se ha descargado de Git LFS: ejecuta `git lfs pull`. |
 | PyCharm marca `torch` como inexistente | Selecciona el intérprete `.venv\Scripts\python.exe`. |
 
@@ -168,10 +170,12 @@ Si quieres comprobar además el código con los tests:
 | `--dataset-only` | Preparar solo los datos, sin PyTorch ni interfaz. |
 | `--dataset-source "C:/Descargas/minecraft-biomes.zip"` | Importar un ZIP local en lugar de descargarlo. |
 | `--dataset-source "C:/Datos/preprocessed_data"` | Copiar y renombrar una carpeta local, conservando el origen. |
+| `--null-source "C:/Descargas/caltech256raw.zip"` | Leer el ZIP de Caltech-256. También admite la carpeta `Null` de otra instalación. |
 | `--skip-dataset` | Trabajar con otros datos o solo cargar modelos, sin preparar el dataset. |
 | `--reinstall` | Reinstalar dependencias en `.venv`. |
 
-Se pueden combinar opciones, por ejemplo `--dataset-only --dataset-source RUTA`.
+Para preparar ambos datasets desde ZIP locales, usa
+`--dataset-only --dataset-source RUTA_BIOMAS --null-source RUTA_CALTECH`.
 Si instalas con `--cpu`, úsalo de nuevo al abrir para mantener esa distribución.
 
 ## Dataset reproducible
@@ -186,6 +190,17 @@ El instalador transforma `preprocessed_data/biome_ID` en
 nombres publicados anteriormente, incluido `Plains`. No cambia las imágenes ni
 sus nombres de archivo. La correspondencia, recuentos y huellas SHA-256 están en
 [`scripts/dataset_manifest.json`](scripts/dataset_manifest.json).
+
+La clase **Null** reúne **2.048 imágenes**, ocho por cada una de las 256 categorías
+de Caltech-256 (Griffin, Holub y Perona). Incluye bonsáis, palmeras, perros,
+cucharas, cuchillos, cometas y galaxias. El instalador reproduce la misma selección
+en cada equipo y la guarda en `minecraft_biomas/minecraft_biomas/Null`. La primera
+descarga de Caltech ocupa 1,14 GB. La muestra instalada ocupa unos 88 MB y Git la
+ignora. [Caltech-256 Raw v1 en Kaggle](https://www.kaggle.com/datasets/yiklunchow/caltech256raw/versions/1) · [Publicación de Caltech](https://data.caltech.edu/records/nyy15-4j048)
+
+Si ya tienes los 41 biomas preparados, vuelve a ejecutar `setup.py`. El instalador
+comprueba sus huellas y añade únicamente `Null`. Las siguientes ejecuciones
+verifican y reutilizan los datos locales.
 
 La preparación se hace en una carpeta temporal y se valida antes de colocar el
 resultado en su destino. Si hay un dataset existente incompleto o modificado,

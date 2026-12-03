@@ -1,9 +1,11 @@
-"""Descarga e importa el dataset original sin modificar datos del usuario."""
+"""Prepara los biomas originales y la clase Null sin modificar datos del usuario."""
 from __future__ import annotations
 
+from collections import defaultdict
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import stat
 import tempfile
@@ -15,6 +17,10 @@ MANIFEST = Path(__file__).with_name('dataset_manifest.json')
 MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
 MAX_EXTRACTED_BYTES = 1024 * 1024 * 1024
 IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.bmp', '.webp'}
+CALTECH_IMAGE = re.compile(
+    r'Caltech256/(?P<category>(?P<id>[0-9]{3})\.[a-z0-9-]+)/'
+    r'(?P<filename>(?P=id)_(?P<number>[0-9]{4}\.jpg))'
+)
 
 
 class DatasetError(Exception):
@@ -37,22 +43,29 @@ def fingerprint(folder):
     return len(files), digest.hexdigest()
 
 
+def validate_class(folder, item):
+    if folder.is_symlink() or not folder.is_dir() or any(p.is_dir() for p in folder.iterdir()):
+        raise DatasetError(f'Carpeta inesperada o enlace: {folder}')
+    if fingerprint(folder) != (item['files'], item['sha256']):
+        raise DatasetError(f'Imágenes ausentes, añadidas o modificadas en {folder.name}.')
+
+
 def validate_dataset(root, manifest):
-    """Comprueba todas las imágenes, no solo un marcador de instalación."""
-    expected = {item['name'] for item in manifest['classes'].values()}
+    """Acepta también una instalación anterior que solo contiene los biomas."""
+    classes = list(manifest['classes'].values())
+    null = manifest.get('null_class')
+    if null and ((root / null['name']).exists() or (root / null['name']).is_symlink()):
+        classes.append(null)
+    expected = {item['name'] for item in classes}
     actual = {p.name for p in root.iterdir() if p.is_dir()}
     if actual != expected:
-        raise DatasetError('Las carpetas no coinciden con los 41 biomas originales.')
-    for item in manifest['classes'].values():
-        folder = root / item['name']
-        if folder.is_symlink() or any(p.is_dir() for p in folder.iterdir()):
-            raise DatasetError(f'Carpeta inesperada o enlace: {folder}')
-        if fingerprint(folder) != (item['files'], item['sha256']):
-            raise DatasetError(f'Imágenes ausentes, añadidas o modificadas en {folder.name}.')
+        raise DatasetError('Las carpetas no coinciden con las clases del dataset.')
+    for item in classes:
+        validate_class(root / item['name'], item)
 
 
-def download_archive(destination, manifest, report):
-    report('[Dataset] Descargando Kaggle v1 (unos 217 MB descomprimidos)...')
+def download_archive(destination, manifest, report, *, source_option='--dataset-source'):
+    report(f"[Dataset] Descargando {manifest['dataset']} v{manifest['version']} de Kaggle...")
     request = urllib.request.Request(manifest['url'], headers={'User-Agent': 'MinecraftNeural/1.0'})
     try:
         with urllib.request.urlopen(request, timeout=45) as response, destination.open('wb') as out:
@@ -60,7 +73,7 @@ def download_archive(destination, manifest, report):
             next_report = 20 * 1024 * 1024
             while chunk := response.read(1024 * 1024):
                 total += len(chunk)
-                if total > MAX_ARCHIVE_BYTES:
+                if total > manifest.get('archive_bytes', MAX_ARCHIVE_BYTES):
                     raise DatasetError('La descarga supera el tamaño esperado.')
                 out.write(chunk)
                 if total >= next_report:
@@ -69,7 +82,7 @@ def download_archive(destination, manifest, report):
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise DatasetError(
             'No se pudo descargar Kaggle. Descarga el ZIP desde '
-            f"{manifest['source_page']} y usa --dataset-source RUTA_AL_ZIP, "
+            f"{manifest['source_page']} y usa {source_option} RUTA_AL_ZIP, "
             'o --skip-dataset para usar tus propios datos. No se ha modificado el destino.'
         ) from exc
 
@@ -125,6 +138,9 @@ def source_folders(source, manifest):
                 break
             folders[item['name']] = found[0]
         if valid:
+            null = manifest.get('null_class')
+            if null and (root / null['name']).is_dir():
+                folders[null['name']] = root / null['name']
             extra = {p for p in root.iterdir() if p.is_dir()} - set(folders.values())
             if extra:
                 raise DatasetError(f'Carpetas adicionales o biomas duplicados en {root}.')
@@ -134,13 +150,100 @@ def source_folders(source, manifest):
     return matches[0]
 
 
-def prepare_dataset(destination, source=None, *, manifest=None, report=print):
+def copy_images(folder, target):
+    if folder.is_symlink() or not folder.is_dir():
+        raise DatasetError(f'Carpeta de imágenes inválida: {folder}')
+    for path in folder.iterdir():
+        if path.is_symlink() or path.is_dir():
+            raise DatasetError(f'Contenido inesperado: {path}')
+        if path.suffix.lower() in IMAGE_EXTENSIONS:
+            shutil.copy2(path, target / path.name)
+
+
+def read_biome_source(source, manifest, temp):
+    source = Path(source).resolve()
+    if source.is_file():
+        extracted = temp / 'extracted'
+        extracted.mkdir()
+        extract_archive(source, extracted)
+        source = extracted
+    if not source.is_dir():
+        raise DatasetError(f'No existe el origen: {source}')
+    return source_folders(source, manifest)
+
+
+def stage_biomes(staged, source, manifest, temp, report):
+    if shutil.disk_usage(temp).free < 1024**3:
+        raise DatasetError('Se necesita al menos 1 GiB libre para preparar los biomas.')
+    if source is None:
+        source = temp / 'biomas.zip'
+        download_archive(source, manifest, report)
+    folders = read_biome_source(source, manifest, temp)
+    bundled_null = folders.pop('Null', None)
+    staged.mkdir()
+    for name, folder in folders.items():
+        (staged / name).mkdir()
+        copy_images(folder, staged / name)
+    report('[Dataset] Verificando nombres, recuentos y SHA-256 de los biomas...')
+    validate_dataset(staged, manifest)
+    return bundled_null
+
+
+def extract_null_sample(archive, staged, spec):
+    """Elige por hash de nombre en cada categoría, independientemente del orden del ZIP."""
+    try:
+        with zipfile.ZipFile(archive) as zipped:
+            groups = defaultdict(list)
+            for entry in zipped.infolist():
+                match = CALTECH_IMAGE.fullmatch(entry.orig_filename)
+                if match and 1 <= int(match['id']) <= spec['categories']:
+                    rank = hashlib.sha256(match['filename'].encode('ascii')).digest()
+                    name = f"{match['category']}_{match['number']}"
+                    groups[int(match['id'])].append((rank, name, entry))
+            if len(groups) != spec['categories']:
+                raise DatasetError('Faltan categorías en el ZIP de Caltech-256.')
+            remaining = spec['sample_bytes']
+            for candidates in groups.values():
+                if len(candidates) < spec['per_category']:
+                    raise DatasetError('Una categoría de Caltech-256 tiene muy pocas imágenes.')
+                sample = sorted(candidates, key=lambda row: row[0])[:spec['per_category']]
+                for _, name, entry in sample:
+                    remaining -= entry.file_size
+                    if remaining < 0 or stat.S_ISLNK(entry.external_attr >> 16):
+                        raise DatasetError(f'Imagen inesperada en el ZIP de Caltech-256: {name}')
+                    with zipped.open(entry) as src, (staged / name).open('xb') as dst:
+                        shutil.copyfileobj(src, dst)
+    except (zipfile.BadZipFile, RuntimeError, FileExistsError) as exc:
+        raise DatasetError('El ZIP de Caltech-256 es inválido, incompleto o tiene duplicados.') from exc
+
+
+def stage_null(staged, source, spec, temp, report):
+    staged.mkdir()
+    if source is None:
+        if shutil.disk_usage(temp).free < spec['archive_bytes'] + spec['sample_bytes']:
+            raise DatasetError('Espacio insuficiente para el ZIP de Caltech-256 y la muestra Null.')
+        source = temp / 'caltech256.zip'
+        download_archive(source, spec, report, source_option='--null-source')
+    source = Path(source)
+    if source.is_file():
+        extract_null_sample(source, staged, spec)
+    elif source.is_dir():
+        copy_images(source, staged)
+    else:
+        raise DatasetError(f'No existe el origen de Null: {source}')
+    validate_class(staged, spec)
+    report(f"[Dataset] Null verificada: {spec['files']} imágenes de {spec['categories']} categorías.")
+
+
+def prepare_dataset(destination, source=None, *, null_source=None, manifest=None, report=print):
     """Publica el dataset solo tras validarlo; conserva el origen y destinos existentes."""
     manifest = manifest or load_manifest()
     destination = Path(destination).absolute()
     if destination.is_symlink():
         raise DatasetError('El destino del dataset no puede ser un enlace.')
-    if destination.exists():
+    installed = destination.exists()
+    null = manifest.get('null_class')
+    if installed:
         try:
             validate_dataset(destination, manifest)
         except (DatasetError, OSError) as exc:
@@ -149,8 +252,9 @@ def prepare_dataset(destination, source=None, *, manifest=None, report=print):
                 'Se conserva sin cambios. Muévelo a otra carpeta antes de repetir, '
                 'o usa --skip-dataset para seguir trabajando con él.'
             ) from exc
-        report(f'[Dataset] Verificado y reutilizado: {destination}')
-        return destination
+        if not null or (destination / null['name']).is_dir():
+            report(f'[Dataset] Verificado y reutilizado: {destination}')
+            return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
     lock = destination.parent / '.dataset-install.lock'
     try:
@@ -161,41 +265,24 @@ def prepare_dataset(destination, source=None, *, manifest=None, report=print):
             f'comprueba que no queda ningún setup ejecutándose y retira {lock}.'
         ) from exc
     try:
-        if shutil.disk_usage(destination.parent).free < 1024**3:
-            raise DatasetError('Se necesita al menos 1 GiB libre para preparar el dataset.')
         with tempfile.TemporaryDirectory(prefix='.dataset-tmp-', dir=destination.parent) as temporary:
             temp = Path(temporary)
-            if source is None:
-                archive = temp / 'dataset.zip'
-                download_archive(archive, manifest, report)
-                source = archive
-            source = Path(source).resolve()
-            if source.is_file():
-                # El contenido de cada bioma también se verifica después; esto permite
-                # importar un ZIP local reempaquetado sin depender de sus metadatos ZIP.
-                extracted = temp / 'extracted'
-                extracted.mkdir()
-                extract_archive(source, extracted)
-                source = extracted
-            if not source.is_dir():
-                raise DatasetError(f'No existe el origen: {source}')
-            folders = source_folders(source, manifest)
             staged = temp / 'ready'
-            staged.mkdir()
-            for name, folder in folders.items():
-                target = staged / name
-                target.mkdir()
-                for path in folder.iterdir():
-                    if path.is_symlink() or path.is_dir():
-                        raise DatasetError(f'Contenido inesperado: {path}')
-                    if path.suffix.lower() in IMAGE_EXTENSIONS:
-                        shutil.copy2(path, target / path.name)
-            report('[Dataset] Verificando nombres, recuentos y SHA-256 de todas las imágenes...')
-            validate_dataset(staged, manifest)
-            if destination.exists():
+            if installed:
+                # Actualizar solo la nueva clase de una instalación con los 41 biomas.
+                target = destination / null['name']
+                if null_source is None and source is not None:
+                    null_source = read_biome_source(source, manifest, temp).get(null['name'])
+                stage_null(staged, null_source, null, temp, report)
+            else:
+                target = destination
+                bundled_null = stage_biomes(staged, source, manifest, temp, report)
+                if null:
+                    stage_null(staged / null['name'], null_source or bundled_null, null, temp, report)
+            if target.exists() or target.is_symlink():
                 raise DatasetError('El destino apareció durante la preparación; no se sobrescribe.')
-            staged.rename(destination)
-        report(f'[Dataset] Listo: {manifest["files"]} imágenes en {destination}')
+            staged.rename(target)
+        report(f'[Dataset] Listo: {destination}')
         return destination
     finally:
         lock.rmdir()

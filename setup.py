@@ -233,16 +233,21 @@ def main() -> int:
                          help="No descargar ni comprobar el dataset; usar datos propios.")
     dataset.add_argument("--dataset-source", type=Path, metavar="RUTA",
                          help="Importar un ZIP o carpeta descargada de Kaggle, sin modificar el origen.")
+    parser.add_argument("--null-source", type=Path, metavar="RUTA",
+                        help="Usar el ZIP local de Caltech-256 o una carpeta Null ya preparada.")
     parser.add_argument("--dataset-only", action="store_true",
                         help="Preparar solo el dataset, sin instalar PyTorch ni abrir la app.")
     args = parser.parse_args()
     if args.dataset_only and args.skip_dataset:
         parser.error("--dataset-only no se puede combinar con --skip-dataset")
+    if args.null_source and args.skip_dataset:
+        parser.error("--null-source no se puede combinar con --skip-dataset")
     check_python()
     if not args.dataset_only:
         check_prerequisites()
     if not args.skip_dataset:
-        prepare_dataset(PROJECT / "minecraft_biomas", args.dataset_source, report=say)
+        prepare_dataset(PROJECT / "minecraft_biomas", args.dataset_source,
+                        null_source=args.null_source, report=say)
     if args.dataset_only:
         return 0
     (ROOT / "OutPut").mkdir(parents=True, exist_ok=True)

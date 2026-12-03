@@ -30,10 +30,12 @@ class SetupTests(unittest.TestCase):
             prepare.assert_called_once()
 
     def test_source_option_is_forwarded(self):
-        with patch.object(sys, 'argv', ['setup.py', '--dataset-only', '--dataset-source', 'local.zip']), \
+        with patch.object(sys, 'argv', ['setup.py', '--dataset-only', '--dataset-source', 'local.zip',
+                                        '--null-source', 'caltech.zip']), \
              patch.object(setup, 'prepare_dataset') as prepare:
             self.assertEqual(setup.main(), 0)
             self.assertEqual(prepare.call_args.args[1], Path('local.zip'))
+            self.assertEqual(prepare.call_args.kwargs['null_source'], Path('caltech.zip'))
 
     def test_skip_dataset_install_only_reuses_healthy_environment(self):
         with tempfile.TemporaryDirectory() as directory:

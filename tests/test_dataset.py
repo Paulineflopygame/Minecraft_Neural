@@ -1,6 +1,7 @@
 """Pruebas offline de importación, integridad y conservación de datos."""
 import json
 from pathlib import Path
+import shutil
 import stat
 import sys
 import tempfile
@@ -29,9 +30,91 @@ class DatasetTests(unittest.TestCase):
             self.manifest['classes'][ident] = {'name': name, 'files': count, 'sha256': digest}
         self.dest = self.root / 'installed'
 
-    def prepare(self, source=None):
+    def prepare(self, source=None, **options):
         return prepare_dataset(self.dest, source or self.source.parent,
-                               manifest=self.manifest, report=lambda _: None)
+                               manifest=self.manifest, report=lambda _: None, **options)
+
+    def caltech_source(self):
+        archive = self.root / 'caltech.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            for category in ['002.dog', '001.bonsai-101']:
+                ident = category[:3]
+                for number in ['0002', '0001']:
+                    name = f'{ident}_{number}.jpg'
+                    z.writestr(f'Caltech256/{category}/{name}', name.encode())
+            z.writestr('Caltech256/257.clutter/257_0001.jpg', b'background')
+        # El menor hash de nombre corresponde a 0001 en bonsáis y a 0002 en perros.
+        expected = self.root / 'expected'
+        expected.mkdir()
+        (expected / '001.bonsai-101_0001.jpg').write_bytes(b'001_0001.jpg')
+        (expected / '002.dog_0002.jpg').write_bytes(b'002_0002.jpg')
+        count, digest = fingerprint(expected)
+        self.manifest['null_class'] = {
+            'name': 'Null', 'categories': 2, 'per_category': 1,
+            'archive_bytes': archive.stat().st_size, 'files': count, 'sha256': digest,
+            'sample_bytes': sum(p.stat().st_size for p in expected.iterdir()),
+        }
+        return archive, expected
+
+    def test_fresh_install_and_offline_import_of_the_combined_dataset(self):
+        archive, expected = self.caltech_source()
+        with patch('scripts.prepare_dataset.download_archive', side_effect=AssertionError):
+            self.prepare(null_source=archive)
+            self.assertEqual({p.name for p in self.dest.iterdir()}, {'Plains', 'desert', 'Null'})
+            self.assertEqual(fingerprint(self.dest / 'Null'), fingerprint(expected))
+            second = self.root / 'copy'
+            prepare_dataset(second, self.dest, manifest=self.manifest, report=lambda _: None)
+            self.assertEqual(fingerprint(second / 'Null'), fingerprint(expected))
+            legacy = self.root / 'legacy'
+            prepare_dataset(legacy, self.source, manifest={'classes': self.manifest['classes']},
+                            report=lambda _: None)
+            prepare_dataset(legacy, self.dest, manifest=self.manifest, report=lambda _: None)
+            self.assertEqual(fingerprint(legacy / 'Null'), fingerprint(expected))
+
+    def test_upgrade_downloads_only_null_once_and_preserves_existing_images(self):
+        self.prepare()
+        original = self.dest / 'Plains/biome_1_0.jpg'
+        before = original.stat().st_mtime_ns
+        archive, expected = self.caltech_source()
+
+        def download(target, spec, report, *, source_option):
+            self.assertEqual(source_option, '--null-source')
+            self.assertEqual(spec, self.manifest['null_class'])
+            shutil.copyfile(archive, target)
+
+        with patch('scripts.prepare_dataset.download_archive', side_effect=download) as fetch:
+            self.prepare()
+            self.prepare()
+            fetch.assert_called_once()
+        self.assertEqual(original.stat().st_mtime_ns, before)
+        self.assertEqual(fingerprint(self.dest / 'Null'), fingerprint(expected))
+
+    def test_incomplete_null_zip_can_be_retried_on_fresh_or_existing_install(self):
+        archive, expected = self.caltech_source()
+        broken = self.root / 'incomplete.zip'
+        with zipfile.ZipFile(broken, 'w') as z:
+            z.writestr('Caltech256/001.bonsai-101/001_0001.jpg', b'001_0001.jpg')
+        with self.assertRaises(DatasetError):
+            self.prepare(null_source=broken)
+        self.assertFalse(self.dest.exists())
+        prepare_dataset(self.dest, self.source, manifest={'classes': self.manifest['classes']},
+                        report=lambda _: None)
+        with self.assertRaises(DatasetError):
+            self.prepare(null_source=broken)
+        self.assertFalse((self.dest / 'Null').exists())
+        self.assertEqual((self.dest / 'Plains/biome_1_0.jpg').read_bytes(), b'image-1')
+        self.assertFalse(list(self.root.glob('.dataset-*')))
+        self.prepare(null_source=archive)
+        self.assertEqual(fingerprint(self.dest / 'Null'), fingerprint(expected))
+
+    def test_existing_modified_null_is_preserved(self):
+        archive, _ = self.caltech_source()
+        self.prepare(null_source=archive)
+        photo = self.dest / 'Null/002.dog_0002.jpg'
+        photo.write_bytes(b'personal')
+        with self.assertRaisesRegex(DatasetError, 'Null'):
+            self.prepare(null_source=archive)
+        self.assertEqual(photo.read_bytes(), b'personal')
 
     def test_local_import_preserves_source_and_exact_case(self):
         self.prepare()
