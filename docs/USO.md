@@ -27,6 +27,16 @@ Modifica épocas, batch, resolución (32/64/96/128), learning rate, semilla, val
 
 La misma semilla y los mismos archivos/orden de clases reproducen la separación. Cambiar el orden de clases, archivos o clases seleccionadas puede cambiarla. La reproducibilidad numérica entre GPU, CPU y versiones no está garantizada. La detección de duplicados exactos no impide que imágenes casi iguales queden a ambos lados; si tienes secuencias o mundos identificados, utiliza una división por grupos para una evaluación más exigente.
 
+### Pausar un barrido y continuarlo otro día
+
+En **6 · Barrido**, **Entrenar combinaciones** crea una carpeta `OutPut/barrido_…` y guarda el plan antes de empezar. Pulsa **Cancelar** y espera al mensaje **Barrido pausado**. Puedes cerrar la aplicación. La próxima vez, pulsa **Reanudar barrido…** y elige esa misma carpeta. El programa recupera los biomas, la arquitectura, los dos rangos y los pesos de partida. La barra cuenta también las combinaciones ya terminadas.
+
+Los resultados siguen en `resumen.csv` (una fila por combinación), `biomas.csv` y las carpetas de cada red. Durante el entrenamiento se guarda la última época terminada con el optimizador, el plan de aprendizaje y el estado aleatorio. Si cancelas a mitad de una época, esa época se repite al continuar. Si el CSV ya contiene todas las combinaciones, se abre directamente la comparación.
+
+**Barridos de versiones anteriores.** Elige la carpeta antigua que contiene `resumen.csv`. La primera vez aparece una ventana con los valores observados. Completa los rangos originales, incluido el último valor previsto de cada eje. El programa coteja los números y las coordenadas de las redes guardadas y conserva sus resultados. Recupera la configuración y las carpetas de los biomas de los `resultados.json` de esas redes. Si solo conservas el CSV, selecciona primero los biomas en el orden original y los mismos pesos de partida. Las métricas por bioma anteriores están en el `biomas.csv` original. La red que estuviera a medias en la versión antigua empieza de nuevo, ya que aquella versión guardaba sus pesos al terminar.
+
+**Épocas × batch.** Con plan LR `none` o `plateau`, las combinaciones del mismo batch comparten las primeras épocas. Por ejemplo, con objetivos de 10 y 14 épocas se entrenan 10, se guarda la primera red y se entrenan 4 más. Cada objetivo conserva su historial, su mejor época y su evaluación de test. Con `cosine`, el learning rate depende del total de épocas y cada combinación mantiene su propio entrenamiento. El número de cada red en el CSV sigue correspondiendo a su posición en la cuadrícula original.
+
 ## 3. Resultados y modelos
 
 La pestaña Resultados muestra accuracy y loss de test, tamaños de particiones, época elegida y criterio, F1 macro y balanced accuracy, curvas (y validación si existe), matriz de confusión y precision/recall/F1 por bioma. Las curvas aparecen al terminar; las métricas por época se ven en el registro durante Train.
