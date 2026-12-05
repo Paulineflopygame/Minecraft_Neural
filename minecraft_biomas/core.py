@@ -347,6 +347,7 @@ def train(
     *,
     collected=None,
     parent=None,
+    epoch_state=None,
 ):
     cancel = cancel or threading.Event()
     cfg.validate()
@@ -383,7 +384,7 @@ def train(
     model = make_model(cfg.image_size, len(names), cfg.architecture).to(cfg.device)
     if parent is not None:
         initialize_weights(model, cfg, names, parent)
-        log(f"Pesos iniciales: {parent['path']}. Se inicia un nuevo optimizador.")
+        log(f"Pesos iniciales: {parent['path']}.")
     optimizer = make_optimizer(model, cfg)
     scheduler = make_scheduler(optimizer, cfg)
     weights = training_weights(samples, parts["train"], len(names), cfg.class_weighting)
@@ -394,7 +395,12 @@ def train(
         )
         weights = weights.to(cfg.device)
     criterion = nn.CrossEntropyLoss(weight=weights)
-    history, best_state, best_score, best_epoch = [], None, None, cfg.epochs
+    history, best_state, best_score, best_epoch = [], None, None, None
+    if epoch_state is not None:
+        restored = epoch_state.restore(model, optimizer, scheduler, loaders, cfg.epochs)
+        if restored is not None:
+            history, (best_state, best_score, best_epoch) = restored
+            log(f"Recuperadas {len(history)} de {cfg.epochs} épocas para esta red.")
     data_summary = [
         {
             "name": name,
@@ -404,7 +410,8 @@ def train(
         }
         for i, name in enumerate(names)
     ]
-    for epoch in range(cfg.epochs):
+    first_epoch = len(history)
+    for epoch in range(first_epoch, cfg.epochs):
         model.train()
         loss_sum, correct, total = 0.0, 0, 0
         objective_sum, objective_denominator = 0.0, 0.0
@@ -430,7 +437,8 @@ def train(
             total += len(y)
             emit(
                 "progress",
-                100 * (epoch + (batch + 1) / len(loaders["train"])) / cfg.epochs,
+                100 * (epoch - first_epoch + (batch + 1) / len(loaders["train"]))
+                / (cfg.epochs - first_epoch),
             )
         row = {
             "epoch": epoch + 1,
@@ -464,6 +472,11 @@ def train(
                 scheduler.step(row[cfg.selection_metric])
             else:
                 scheduler.step()
+        if epoch_state is not None:
+            epoch_state.save(
+                model, optimizer, scheduler, loaders, cfg.device, history,
+                (best_state, best_score, best_epoch),
+            )
     if best_state is not None:
         model.load_state_dict(best_state)
     log("Evaluando el test reservado (20 %)…")
@@ -489,7 +502,7 @@ def train(
         **macro_metrics(truth, predicted, len(names)),
         "selection_metric": cfg.selection_metric if parts["val"] else "last_epoch",
         "sizes": {k: len(v) for k, v in parts.items()},
-        "selected_epoch": best_epoch,
+        "selected_epoch": best_epoch or cfg.epochs,
     }
     check_cancel(cancel)
     run = Path(output_root) / (
