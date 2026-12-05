@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import json
+import shutil
 import sys
 import threading
 from dataclasses import replace
@@ -39,9 +40,14 @@ def test_resume_mid_epoch_series_uses_original_weights_and_matches_independent_r
     axes = {"epochs": (1, 3), "batch_size": (10, 14)}
     cancel = threading.Event()
 
+    second_epoch_finished = False
+
     def pause(kind, value):
+        nonlocal second_epoch_finished
         if kind == "epoch" and value["epoch"] == 2:
-            cancel.set()
+            second_epoch_finished = True
+        if second_epoch_finished and kind == "sweep_progress":
+            cancel.set()  # Durante la época 3, antes de terminar su validación.
 
     with pytest.raises(Cancelled, match="1/4"):
         run_sweep(entries, cfg, axes, tmp_path, pause, cancel, parent=parent)
@@ -102,6 +108,12 @@ def test_migrate_previous_csv_reuses_saved_data_parent_and_rows(tmp_path, experi
         resume_sweep(folder, Mock(), threading.Event(), legacy_axes={**axes, "batch_size": (10, 22)})
     assert not (folder / PLAN).exists()
     assert csv_rows(folder / SUMMARY) == rows
+    extra = Path(entries[0]["folder"]) / "extra.png"
+    Image.new("RGB", (32, 32), (144, 20, 1)).save(extra)
+    with pytest.raises(ValueError, match="particiones"):
+        resume_sweep(folder, Mock(), threading.Event(), legacy_axes=axes)
+    assert not (folder / PLAN).exists()
+    extra.unlink()
     resume_sweep(folder, Mock(), threading.Event(), legacy_axes=axes)
     assert csv_rows(folder / SUMMARY)[:2] == original_rows
     new_rows = csv_rows(folder / SUMMARY)[2:]
@@ -151,3 +163,39 @@ def test_resume_button_uses_selected_folder_without_current_form(tmp_path, exper
     assert resume.call_args.args[0] == folder
     view.app.training_inputs.assert_not_called()
     view.app.training_parent.assert_not_called()
+
+
+def test_resume_from_only_the_original_csv_files(tmp_path, experiment):
+    entries, cfg = experiment
+    axes = {"epochs": (1,), "batch_size": (10, 14)}
+    cancel = threading.Event()
+
+    def pause(kind, value):
+        if kind == "log" and "completada en" in value:
+            cancel.set()
+
+    with pytest.raises(Cancelled):
+        run_sweep(entries, cfg, axes, tmp_path, pause, cancel)
+    source, = tmp_path.glob("barrido_*")
+    folder = tmp_path / "copia_csv"
+    folder.mkdir()
+    for name in (SUMMARY, BIOMES):
+        shutil.copyfile(source / name, folder / name)
+    original = csv_rows(folder / SUMMARY)
+    with pytest.raises(ValueError, match="selección original"):
+        resume_sweep(folder, Mock(), threading.Event(), legacy_axes=axes)
+    view = object.__new__(SweepView)
+    view.output, view.app, view.launch = tmp_path, Mock(), Mock()
+    view.app.entries.return_value = entries
+    view.app.training_parent.return_value = None
+    view.app.cancel = threading.Event()
+    with patch("sweep_view.filedialog.askdirectory", return_value=str(folder)), \
+         patch("sweep_view.LegacyRanges", return_value=Mock(result=axes)), \
+         patch("sweep_view.messagebox.askokcancel", return_value=True):
+        view.resume()
+        view.launch.call_args.args[0]()
+    rows = csv_rows(folder / SUMMARY)
+    assert rows[:1] == original
+    assert len(rows) == 2
+    assert len(csv_rows(folder / BIOMES)) == 10
+    assert load_checkpoint(folder / rows[1]["checkpoint"])["config"]["scheduler"] == "plateau"

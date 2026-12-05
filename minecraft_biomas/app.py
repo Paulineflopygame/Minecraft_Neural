@@ -609,10 +609,6 @@ class App(tk.Tk):
                 elif kind == "prediction":
                     self.show_prediction(value)
                 elif kind == "cancelled":
-                    if self.running_sweep:
-                        self.sweep_header.set(
-                            f"Barrido cancelado · {self.progress['value']:.1f} %"
-                        )
                     self.append_log(value)
                     self.status.set(value)
                 elif kind == "error":

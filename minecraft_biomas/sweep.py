@@ -3,7 +3,7 @@
 import hashlib
 import json
 from copy import deepcopy
-from dataclasses import asdict, replace
+from dataclasses import asdict, fields, replace
 from decimal import Decimal, InvalidOperation
 from itertools import product
 from pathlib import Path, PureWindowsPath
@@ -11,8 +11,8 @@ from uuid import uuid4
 from time import monotonic
 
 from sweep_storage import (
-    PLAN, SUMMARY, clean_legacy_biomes, legacy_metadata, lock_sweep,
-    publish_result, read_json, read_summary, recover_result, write_json,
+    PLAN, SUMMARY, clean_legacy_biomes, csv_rows, legacy_metadata, lock_sweep,
+    publish_result, read_json, read_summary, recover_result, run_artifact, write_json,
 )
 
 OPTIONS = {
@@ -110,8 +110,6 @@ def _plan(entries, config, axes, parent_path):
 
 
 def _read_sweep(folder):
-    from core import Config
-
     rows = read_summary(folder)
     if (folder / PLAN).is_file():
         plan = read_json(folder / PLAN)
@@ -125,10 +123,13 @@ def _read_sweep(folder):
         config, entries, parent_path = metadata
     else:
         # El CSV conserva los hiperparámetros incluso si se copiaron solo los CSV.
-        config = {
-            key: value if key in OPTIONS else json.loads(value)
-            for key, value in rows[0].items() if key in asdict(Config())
-        }
+        from core import Config
+
+        config = {}
+        for field in fields(Config):
+            if field.name in rows[0]:
+                value = rows[0][field.name]
+                config[field.name] = value if field.name in OPTIONS else json.loads(value)
         entries, parent_path = None, None
     return _plan(entries, config, {}, parent_path), rows
 
@@ -201,6 +202,28 @@ def save_result(folder, number, settings, cfg, result):
     publish_result(folder, row, biomes)
 
 
+def verify_previous_split(folder, rows, axes, base, collected):
+    """Contrasta las imágenes con una partición histórica, incluso tras mover el dataset."""
+    from core import cap_samples, split_samples
+
+    names, samples = collected
+    (x, xs), (y, ys) = axes.items()
+    for row in rows:
+        path = run_artifact(folder, row, "particiones.csv")
+        if path.is_file():
+            i, j = divmod(int(row["run"]) - 1, len(ys))
+            cfg = configuration(base, {x: xs[i], y: ys[j]})
+            selected = cap_samples(samples, cfg.max_images_per_class, cfg.seed)
+            current = [
+                (names[selected[k][1]], selected[k][2], part)
+                for part, indices in split_samples(selected, cfg).items() for k in indices
+            ]
+            saved = [(r["bioma"], r["sha256_rgb"], r["particion"]) for r in csv_rows(path)]
+            if current != saved:
+                raise ValueError("Las imágenes o sus particiones no coinciden con el barrido antiguo.")
+            return
+
+
 def _source_weights(folder, plan, parent, parent_file):
     import torch
     from core import load_checkpoint
@@ -239,7 +262,7 @@ def resume_sweep(folder, emit, cancel, *, legacy_axes=None, entries=None,
     with lock_sweep(folder):
         recover_result(folder)
         plan, rows = _read_sweep(folder)
-        if not (folder / PLAN).exists():
+        if not plan["axes"]:
             axes = legacy_axes or {}
             done = completed_runs(rows, axes)
             xs, ys = axes.values()
@@ -251,8 +274,6 @@ def resume_sweep(folder, emit, cancel, *, legacy_axes=None, entries=None,
             else:
                 parent = None  # Prevalece el origen registrado por el barrido antiguo.
             plan["axes"] = list(axes.items())
-            clean_legacy_biomes(folder, {row["run"] for row in rows})
-            write_json(folder / PLAN, plan)
         else:
             parent = None
         return _execute(folder, plan, rows, emit, cancel, parent=parent,
@@ -269,7 +290,11 @@ def _execute(folder, plan, rows, emit, cancel, *, parent=None, dataset_root=None
     total = len(xs) * len(ys)
     summary = folder / SUMMARY
     state_path = folder / ".epoca_en_curso.pth"
+    migrating = not (folder / PLAN).exists()
     if len(done) == total:
+        if migrating:
+            clean_legacy_biomes(folder, {row["run"] for row in rows})
+            write_json(folder / PLAN, plan)
         state_path.unlink(missing_ok=True)
         emit("sweep_progress", (100, f"Barrido completado · {total}/{total} combinaciones"))
         return str(summary)
@@ -284,23 +309,29 @@ def _execute(folder, plan, rows, emit, cancel, *, parent=None, dataset_root=None
                             f"Preparando datos · {len(done)}/{total} combinaciones guardadas"))
     emit("log", f"Barrido de {total} redes: {folder} · {len(done)} ya guardadas.")
     try:
-        parent = _source_weights(folder, plan, parent, parent_file)
         collected = collect(entries, cancel, lambda msg: emit("log", msg))
         fingerprint = hashlib.sha256()
-        for _, label, digest in collected[1]:
-            fingerprint.update(f"{label}:{digest}\n".encode())
+        for _, label, image_hash in collected[1]:
+            fingerprint.update(f"{label}:{image_hash}\n".encode())
         digest = fingerprint.hexdigest()
         if plan.get("data_sha256", digest) != digest:
             raise ValueError("Las imágenes o su orden han cambiado desde el inicio del barrido.")
+        base = Config(**plan["config"])
+        if migrating:
+            verify_previous_split(folder, rows, axes, base, collected)
+        parent = _source_weights(folder, plan, parent, parent_file)
+        if migrating:
+            clean_legacy_biomes(folder, {row["run"] for row in rows})
         if dataset_root or plan.get("data_sha256") is None:
             plan.update(entries=entries, data_sha256=digest)
             write_json(folder / PLAN, plan)
-        _train_pending(folder, Config(**plan["config"]), entries, axes, collected,
+        _train_pending(folder, base, entries, axes, collected,
                        parent, done, total, emit, cancel, started, state_path)
     except Cancelled as exc:
+        headline = f"Barrido pausado con {len(done)}/{total} combinaciones guardadas"
+        emit("sweep_progress", (100 * len(done) / total, headline))
         raise Cancelled(
-            f"Barrido pausado con {len(done)}/{total} combinaciones guardadas. "
-            f"Para continuar, elige «Reanudar barrido…» y selecciona {folder}."
+            f"{headline}. Para continuar, elige «Reanudar barrido…» y selecciona {folder}."
         ) from exc
     state_path.unlink(missing_ok=True)
     elapsed = duration(monotonic() - started)

@@ -53,25 +53,36 @@ def read_summary(folder):
     path = folder / SUMMARY
     if not path.exists():
         return []
-    rows = csv_rows(path)
     required = {"run", "x_parameter", "x_value", "y_parameter", "y_value",
                 "checkpoint", "selected_epoch", "test_accuracy"}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, strict=True)
+        if not required.issubset(reader.fieldnames or ()):
+            raise ValueError("La cabecera de resumen.csv está incompleta.")
+        rows = list(reader)
     for row in rows:
-        if not required <= row.keys() or None in row or None in row.values():
+        if None in row or None in row.values() or any(not row[key] for key in required):
             raise ValueError("Hay una fila incompleta en resumen.csv.")
     return rows
+
+
+def run_artifact(folder, row, name):
+    path = PureWindowsPath(row["checkpoint"])
+    if path.anchor or ".." in path.parts or not path.name:
+        raise ValueError("La ruta de checkpoint debe ser relativa al barrido.")
+    return folder.joinpath(*path.parts).with_name(name)
 
 
 def legacy_metadata(folder, rows):
     """Los primeros barridos guardaban los datos y pesos de origen por red."""
     for row in rows:
-        path = PureWindowsPath(row["checkpoint"])
-        if path.anchor or ".." in path.parts:
-            raise ValueError("La ruta de checkpoint debe ser relativa al barrido.")
-        sidecar = folder.joinpath(*path.parts).with_name("resultados.json")
+        sidecar = run_artifact(folder, row, "resultados.json")
         if sidecar.is_file():
-            data = read_json(sidecar)
-            return data["config"], data["entries"], data.get("parent_checkpoint")
+            try:
+                data = read_json(sidecar)
+                return data["config"], data["entries"], data.get("parent_checkpoint")
+            except (ValueError, KeyError, TypeError):
+                continue
     return None
 
 

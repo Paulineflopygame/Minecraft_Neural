@@ -384,7 +384,7 @@ def train(
     model = make_model(cfg.image_size, len(names), cfg.architecture).to(cfg.device)
     if parent is not None:
         initialize_weights(model, cfg, names, parent)
-        log(f"Pesos iniciales: {parent['path']}. Se inicia un nuevo optimizador.")
+        log(f"Pesos iniciales: {parent['path']}.")
     optimizer = make_optimizer(model, cfg)
     scheduler = make_scheduler(optimizer, cfg)
     weights = training_weights(samples, parts["train"], len(names), cfg.class_weighting)
