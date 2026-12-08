@@ -72,7 +72,7 @@ Después ejecuta **desde la raíz**, donde están `README.md` y `setup.py`:
 py -3.12 setup.py
 ```
 
-La primera ejecución descarga y comprueba los 41 biomas y la clase `Null`, crea `.venv`,
+La primera ejecución descarga y comprueba los 41 biomas y la clase `Null`, genera la clase agrupada `snowy`, crea `.venv`,
 instala PyTorch/torchvision y las dependencias de `minecraft_biomas/requirements.txt`,
 verifica el entorno y **abre automáticamente la aplicación gráfica**.
 No hace falta ejecutar `pip install` manualmente. La descarga total puede ser
@@ -200,8 +200,24 @@ de Minecraft. El instalador conserva la proporción y recorta el centro a 16:9.
 También convierte una muestra anterior desde disco. Git ignora estos archivos. [Caltech-256 Raw v1 en Kaggle](https://www.kaggle.com/datasets/yiklunchow/caltech256raw/versions/1) · [Publicación de Caltech](https://data.caltech.edu/records/nyy15-4j048)
 
 Si ya tienes los 41 biomas preparados, vuelve a ejecutar `setup.py`. El instalador
-comprueba sus huellas y añade únicamente `Null`. Las siguientes ejecuciones
+comprueba sus huellas y añade las clases auxiliares que falten (`Null` y `snowy`). Las siguientes ejecuciones
 verifican y reutilizan los datos locales.
+
+### Clase agrupada `snowy`
+
+El setup crea una carpeta `snowy` con 2.262 copias de las imágenes de
+`snowy_tundra`, `snowy_mountains`, `snowy_beach`, `snowy_taiga`,
+`snowy_taiga_hills` y `snowy_taiga_mountains`. Conserva los originales,
+sus dimensiones y su contenido; los nombres de las copias llevan el prefijo
+del bioma de origen. No incluye `frozen_ocean` ni `frozen_river`.
+Si ya tienes el dataset, ejecuta `python setup.py --dataset-only`:
+no es necesario descargar de nuevo los biomas ni reinstalar PyTorch.
+
+**No selecciones `snowy` junto con ninguno de sus seis biomas originales
+en el mismo entrenamiento.** Son copias de las mismas imágenes y tendrían
+etiquetas contradictorias, además del riesgo de fuga entre train, validación
+y test. Selecciona la clase agrupada o los biomas individuales, no ambos.
+Los checkpoints anteriores conservan sus clases y no se convierten automáticamente.
 
 La preparación se hace en una carpeta temporal y se valida antes de colocar el
 resultado en su destino. Si hay un dataset existente incompleto o modificado,

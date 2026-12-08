@@ -1,4 +1,4 @@
-"""Prepara los biomas originales y la clase Null sin modificar datos del usuario."""
+"""Prepara los biomas originales y las clases Null y snowy sin modificar datos del usuario."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -67,6 +67,68 @@ def validate_class(folder, item):
     raise DatasetError(f'Imágenes ausentes, añadidas o modificadas en {folder.name}.')
 
 
+def snowy_names(manifest):
+    """Solo agrupa los biomas nevados del manifiesto, no los biomas frozen."""
+    return sorted(item['name'] for item in manifest['classes'].values()
+                  if item['name'].startswith('snowy_'))
+
+
+def snowy_files(folders, manifest):
+    """Nombres planos y deterministas, con prefijo para evitar colisiones."""
+    expected = {}
+    seen = set()
+    for name in snowy_names(manifest):
+        folder = folders[name]
+        for path in sorted(folder.iterdir()):
+            if path.suffix.lower() not in IMAGE_EXTENSIONS:
+                continue
+            if path.is_symlink() or not path.is_file():
+                raise DatasetError(f'Imagen inválida o enlace: {path}')
+            filename = f'{name}__{path.name}'
+            if filename.casefold() in seen:
+                raise DatasetError(f'Nombre duplicado para snowy: {filename}')
+            seen.add(filename.casefold())
+            expected[filename] = path
+    return expected
+
+
+def validate_snowy(folder, expected):
+    if folder.is_symlink() or not folder.is_dir():
+        raise DatasetError(f'Carpeta snowy inválida: {folder}')
+    actual = {}
+    for path in folder.iterdir():
+        if path.is_symlink() or not path.is_file():
+            raise DatasetError(f'Contenido inesperado en snowy: {path}')
+        if path.suffix.lower() in IMAGE_EXTENSIONS:
+            actual[path.name] = path
+    if actual.keys() != expected.keys():
+        raise DatasetError('Imágenes ausentes o añadidas en snowy.')
+    for name, source in expected.items():
+        with source.open('rb') as original, actual[name].open('rb') as copy:
+            if hashlib.file_digest(original, 'sha256').digest() != hashlib.file_digest(copy, 'sha256').digest():
+                raise DatasetError(f'Imagen modificada en snowy: {name}')
+
+
+def ensure_snowy(root, manifest, temp, report):
+    names = snowy_names(manifest)
+    if not names:
+        return
+    target = root / 'snowy'
+    expected = snowy_files({name: root / name for name in names}, manifest)
+    if target.exists() or target.is_symlink():
+        validate_snowy(target, expected)
+        return
+    staged = temp / 'snowy-ready'
+    staged.mkdir()
+    for name, source in expected.items():
+        shutil.copy2(source, staged / name)
+    validate_snowy(staged, expected)
+    if target.exists() or target.is_symlink():
+        raise DatasetError('La carpeta snowy apareció durante la preparación.')
+    staged.rename(target)
+    report(f'[Dataset] snowy preparada: {len(expected)} imágenes de {len(names)} biomas.')
+
+
 def validate_dataset(root, manifest):
     """Acepta también una instalación anterior que solo contiene los biomas."""
     classes = list(manifest['classes'].values())
@@ -74,6 +136,11 @@ def validate_dataset(root, manifest):
     if null and ((root / null['name']).exists() or (root / null['name']).is_symlink()):
         classes.append(null)
     expected = {item['name'] for item in classes}
+    snowy = root / 'snowy'
+    names = snowy_names(manifest)
+    if names and (snowy.exists() or snowy.is_symlink()):
+        validate_snowy(snowy, snowy_files({name: root / name for name in names}, manifest))
+        expected.add('snowy')
     actual = {p.name for p in root.iterdir() if p.is_dir()}
     if actual != expected:
         raise DatasetError('Las carpetas no coinciden con las clases del dataset.')
@@ -162,6 +229,10 @@ def source_folders(source, manifest):
             if null and (root / null['name']).is_dir():
                 folders[null['name']] = root / null['name']
             extra = {p for p in root.iterdir() if p.is_dir()} - set(folders.values())
+            snowy = root / 'snowy'
+            if snowy_names(manifest) and (snowy.exists() or snowy.is_symlink()):
+                validate_snowy(snowy, snowy_files(folders, manifest))
+                extra.discard(snowy)
             if extra:
                 raise DatasetError(f'Carpetas adicionales o biomas duplicados en {root}.')
             matches.append(folders)
@@ -281,6 +352,7 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
     installed = destination.exists()
     null = manifest.get('null_class')
     upgrade = False
+    installed_ready = False
     if installed:
         try:
             upgrade = not validate_dataset(destination, manifest)
@@ -290,7 +362,8 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
                 'Se conserva sin cambios. Muévelo a otra carpeta antes de repetir, '
                 'o usa --skip-dataset para seguir trabajando con él.'
             ) from exc
-        if not upgrade and (not null or (destination / null['name']).is_dir()):
+        installed_ready = not upgrade and (not null or (destination / null['name']).is_dir())
+        if installed_ready and (not snowy_names(manifest) or (destination / 'snowy').is_dir()):
             report(f'[Dataset] Verificado y reutilizado: {destination}')
             return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -306,6 +379,10 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
         with tempfile.TemporaryDirectory(prefix='.dataset-tmp-', dir=destination.parent) as temporary:
             temp = Path(temporary)
             staged = temp / 'ready'
+            if installed_ready:
+                ensure_snowy(destination, manifest, temp, report)
+                report(f'[Dataset] Listo: {destination}')
+                return destination
             if installed:
                 # Actualizar solo la nueva clase de una instalación con los 41 biomas.
                 target = destination / null['name']
@@ -325,6 +402,7 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
                 bundled_null = stage_biomes(staged, source, manifest, temp, report)
                 if null:
                     stage_null(staged / null['name'], null_source or bundled_null, null, temp, report)
+                ensure_snowy(staged, manifest, temp, report)
             if upgrade:
                 # Conservar también los archivos auxiliares que el usuario haya guardado.
                 for path in target.iterdir():
@@ -343,6 +421,8 @@ def prepare_dataset(destination, source=None, *, null_source=None, manifest=None
                 raise DatasetError('El destino apareció durante la preparación; no se sobrescribe.')
             else:
                 staged.rename(target)
+            if installed:
+                ensure_snowy(destination, manifest, temp, report)
         report(f'[Dataset] Listo: {destination}')
         return destination
     finally:

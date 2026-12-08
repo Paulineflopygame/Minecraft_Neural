@@ -262,12 +262,75 @@ class DatasetTests(unittest.TestCase):
             self.prepare()
         self.assertTrue(lock.exists())
 
+    def add_snowy_sources(self):
+        for ident, name in [('12', 'snowy_tundra'), ('13', 'snowy_mountains'),
+                            ('10', 'frozen_ocean')]:
+            folder = self.source / f'biome_{ident}'
+            folder.mkdir()
+            (folder / 'same.jpg').write_bytes(name.encode())
+            count, digest = fingerprint(folder)
+            self.manifest['classes'][ident] = {
+                'name': name, 'files': count, 'sha256': digest,
+            }
+
+    def assert_snowy(self, destination):
+        snowy = destination / 'snowy'
+        expected = {'snowy_tundra__same.jpg': b'snowy_tundra',
+                    'snowy_mountains__same.jpg': b'snowy_mountains'}
+        self.assertEqual({p.name: p.read_bytes() for p in snowy.iterdir()}, expected)
+        for name in ('snowy_tundra', 'snowy_mountains', 'frozen_ocean'):
+            self.assertEqual((destination / name / 'same.jpg').read_bytes(), name.encode())
+
+    def test_snowy_fresh_reuse_and_import(self):
+        self.add_snowy_sources()
+        archive, _ = self.caltech_source()
+        with patch('scripts.prepare_dataset.download_archive', side_effect=AssertionError):
+            self.prepare(null_source=archive)
+            self.assert_snowy(self.dest)
+            before = fingerprint(self.dest / 'snowy')
+            timestamps = {p.name: p.stat().st_mtime_ns for p in (self.dest / 'snowy').iterdir()}
+            self.prepare()
+            self.assertEqual(fingerprint(self.dest / 'snowy'), before)
+            self.assertEqual({p.name: p.stat().st_mtime_ns for p in (self.dest / 'snowy').iterdir()},
+                             timestamps)
+            other = self.root / 'copy'
+            prepare_dataset(other, self.dest, manifest=self.manifest, report=lambda _: None)
+            self.assert_snowy(other)
+
+    def test_snowy_upgrade_existing_dataset_without_download(self):
+        self.add_snowy_sources()
+        self.prepare()
+        shutil.rmtree(self.dest / 'snowy')  # Simula una instalación anterior.
+        with patch('scripts.prepare_dataset.download_archive', side_effect=AssertionError):
+            prepare_dataset(self.dest, manifest=self.manifest, report=lambda _: None)
+        self.assert_snowy(self.dest)
+        changed = self.dest / 'snowy' / 'snowy_tundra__same.jpg'
+        changed.write_bytes(b'personal')
+        with self.assertRaisesRegex(DatasetError, 'snowy'):
+            self.prepare()
+        self.assertEqual(changed.read_bytes(), b'personal')
+
+    def test_snowy_interrupted_upgrade_is_retryable(self):
+        self.add_snowy_sources()
+        self.prepare()
+        shutil.rmtree(self.dest / 'snowy')
+        with patch('scripts.prepare_dataset.shutil.copy2', side_effect=OSError('interrumpido')):
+            with self.assertRaises(OSError):
+                self.prepare()
+        self.assertFalse((self.dest / 'snowy').exists())
+        self.assertFalse(list(self.root.glob('.dataset-*')))
+        self.prepare()
+        self.assert_snowy(self.dest)
+
     def test_manifest_matches_original_repository_names(self):
         manifest = json.loads((Path(__file__).resolve().parents[1] /
                                'scripts/dataset_manifest.json').read_text())
         self.assertEqual(len(manifest['classes']), 41)
         self.assertEqual(sum(c['files'] for c in manifest['classes'].values()), 22169)
         self.assertEqual(manifest['classes']['1']['name'], 'Plains')
+        snowy = [c for c in manifest['classes'].values() if c['name'].startswith('snowy_')]
+        self.assertEqual(len(snowy), 6)
+        self.assertEqual(sum(c['files'] for c in snowy), 2262)
 
 
 if __name__ == '__main__':
