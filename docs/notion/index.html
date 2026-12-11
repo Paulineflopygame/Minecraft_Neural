@@ -1,0 +1,945 @@
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/><title>Pruebas Red Neuronal</title><style>
+/* cspell:disable-file */
+/* webkit printing magic: print all background colors */
+html {
+	-webkit-print-color-adjust: exact;
+}
+* {
+	box-sizing: border-box;
+	-webkit-print-color-adjust: exact;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+@media only screen {
+	body {
+		margin: 2em auto;
+		max-width: 900px;
+		color: rgb(55, 53, 47);
+	}
+}
+
+body {
+	line-height: 1.5;
+	white-space: pre-wrap;
+}
+
+a,
+a.visited {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.pdf-relative-link-path {
+	font-size: 80%;
+	color: #444;
+}
+
+h1,
+h2,
+h3 {
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+	font-weight: 600;
+	margin-bottom: 0;
+}
+
+/* Override strong tags inside headings to maintain consistent weight */
+h1 strong,
+h2 strong,
+h3 strong {
+	font-weight: 600;
+}
+
+.page-title {
+	font-size: 2.5rem;
+	font-weight: 700;
+	margin-top: 0;
+	margin-bottom: 0.75em;
+}
+
+h1 {
+	font-size: 1.875rem;
+	margin-top: 1.875rem;
+}
+
+h2 {
+	font-size: 1.5rem;
+	margin-top: 1.5rem;
+}
+
+h3 {
+	font-size: 1.25rem;
+	margin-top: 1.25rem;
+}
+
+.source {
+	border: 1px solid #ddd;
+	border-radius: 3px;
+	padding: 1.5em;
+	word-break: break-all;
+}
+
+.callout {
+	border-radius: 10px;
+	padding: 1rem;
+	/* Paint a complete callout box on every PDF page fragment. */
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+/* For default-background callouts, render the border outline. */
+.callout.block-color-default_background {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+figure {
+	margin: 1.25em 0;
+	page-break-inside: avoid;
+}
+
+/*
+ * Toggles and callouts hold arbitrary content, so they can easily be taller
+ * than a page. They must stay breakable: avoiding breaks inside them makes
+ * Chromium push the whole block onto the next page, which leaves the previous
+ * page mostly empty before every long toggle.
+ */
+details,
+aside {
+	margin: 1.25em 0;
+}
+
+/* Keep a toggle's title on the same page as the start of its content. */
+summary {
+	page-break-after: avoid;
+	break-after: avoid;
+}
+
+/*
+ * Toggle headings render as <h1/h2/h3 style="display:inline-block"> inside
+ * <summary>. Without this reset, the heading's margin-top pushes it below the
+ * ::marker (▼), so the triangle and the title appear on separate lines.
+ */
+summary h1,
+summary h2,
+summary h3,
+summary h4 {
+	margin-top: 0;
+}
+
+figcaption {
+	opacity: 0.5;
+	font-size: 85%;
+	margin-top: 0.5em;
+}
+
+mark {
+	background-color: transparent;
+}
+
+.indented {
+	padding-left: 1.5em;
+}
+
+hr {
+	background: transparent;
+	display: block;
+	width: 100%;
+	height: 1px;
+	visibility: visible;
+	border: none;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+img {
+	max-width: 100%;
+}
+
+@media only print {
+	img {
+		max-height: 100vh;
+		object-fit: contain;
+	}
+
+	table.collection-content {
+		width: 100%;
+		table-layout: fixed;
+	}
+
+	table.collection-content th,
+	table.collection-content td {
+		overflow-wrap: anywhere;
+	}
+
+	table.collection-content td > .user,
+	table.collection-content td > time {
+		white-space: pre-wrap;
+	}
+}
+
+@page {
+	margin: 1in;
+}
+
+.collection-content-wrapper {
+	overflow-x: auto;
+}
+
+@media only print {
+	.collection-content-wrapper {
+		overflow-x: visible;
+	}
+}
+
+.collection-content {
+	font-size: 0.875rem;
+}
+
+.collection-content td {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.column-list {
+	display: flex;
+	gap: 46px;
+}
+
+.column {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.column > *:first-child {
+	margin-top: 0;
+}
+
+.table_of_contents-item {
+	display: block;
+	font-size: 0.875rem;
+	line-height: 1.3;
+	padding-inline: 0.125rem;
+	padding-block: 0.375rem;
+}
+
+.table_of_contents-indent-1 {
+	margin-left: 1.5rem;
+}
+
+.table_of_contents-indent-2 {
+	margin-left: 3rem;
+}
+
+.table_of_contents-indent-3 {
+	margin-left: 4.5rem;
+}
+
+.table_of_contents-link {
+	text-decoration: none;
+	opacity: 0.7;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.18);
+}
+
+table,
+th,
+td {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+table {
+	border-collapse: collapse;
+	border-left: none;
+	border-right: none;
+}
+
+th,
+td {
+	font-weight: normal;
+	padding: 0.25em 0.5em;
+	line-height: 1.5;
+	min-height: 1.5em;
+	text-align: left;
+}
+
+th {
+	color: rgba(55, 53, 47, 0.6);
+}
+
+ol,
+ul {
+	margin: 0;
+	margin-block-start: 0.6em;
+	margin-block-end: 0.6em;
+}
+
+li > ol:first-child,
+li > ul:first-child {
+	margin-block-start: 0.6em;
+}
+
+ul > li {
+	list-style: disc;
+}
+
+ul.to-do-list {
+	padding-inline-start: 0;
+}
+
+ul.to-do-list > li {
+	list-style: none;
+}
+
+.to-do-children-checked {
+	text-decoration: line-through;
+	opacity: 0.375;
+}
+
+ul.toggle > li {
+	list-style: none;
+}
+
+ul {
+	padding-inline-start: 1.7em;
+}
+
+ul > li {
+	padding-left: 0.1em;
+}
+
+ol {
+	padding-inline-start: 1.6em;
+}
+
+ol.numbered-list.numbered-list-digits-2 {
+	padding-inline-start: 2em;
+}
+
+ol.numbered-list.numbered-list-digits-3plus {
+	padding-inline-start: 2.4em;
+}
+
+ol > li {
+	padding-left: 0.2em;
+}
+
+.mono ol {
+	padding-inline-start: 2em;
+}
+
+.mono ol > li {
+	text-indent: -0.4em;
+}
+
+.toggle {
+	padding-inline-start: 0em;
+	list-style-type: none;
+}
+
+/* Indent toggle children */
+.toggle > li > details {
+	padding-left: 1.7em;
+}
+
+.toggle > li > details > summary {
+	margin-left: -1.1em;
+}
+
+.selected-value {
+	display: inline-block;
+	padding: 0 0.5em;
+	background: rgba(206, 205, 202, 0.5);
+	border-radius: 3px;
+	margin-right: 0.5em;
+	margin-top: 0.3em;
+	margin-bottom: 0.3em;
+	white-space: nowrap;
+}
+
+.collection-title {
+	display: inline-block;
+	margin-right: 1em;
+}
+
+.page-description {
+	margin-bottom: 2em;
+}
+
+.simple-table {
+	margin-top: 1em;
+	font-size: 0.875rem;
+	empty-cells: show;
+}
+.simple-table td {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table th {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table-header-color {
+	background: rgb(247, 246, 243);
+	color: black;
+}
+.simple-table-header {
+	font-weight: 500;
+}
+
+time {
+	opacity: 0.5;
+}
+
+.icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	max-width: 1.2em;
+	max-height: 1.2em;
+	text-decoration: none;
+	vertical-align: text-bottom;
+	margin-right: 0.5em;
+}
+
+/*
+ * Render emoji icons using a ::before pseudo-element to keep the glyph
+ * out of the DOM textContent traversal. This avoids double-rendering icons
+ * in callouts and page titles.
+ * NOTE(slim/html-export-pseudo-icons): I can't tagref this because it will
+ * flag as a duplicate tag after codegen.
+ */
+.icon[data-emoji]::before {
+	content: attr(data-emoji);
+}
+
+img.icon {
+	border-radius: 3px;
+}
+
+.callout img.notion-static-icon {
+	width: 1em;
+	height: 1em;
+}
+
+.callout p {
+	margin: 0;
+}
+
+.callout h1,
+.callout h2,
+.callout h3 {
+	margin: 0 0 0.6rem;
+}
+
+.user-icon {
+	width: 1.5em;
+	height: 1.5em;
+	border-radius: 100%;
+	margin-right: 0.5rem;
+}
+
+.user-icon-inner {
+	font-size: 0.8em;
+}
+
+.text-icon {
+	border: 1px solid #000;
+	text-align: center;
+}
+
+.page-cover-image {
+	display: block;
+	object-fit: cover;
+	width: 100%;
+	max-height: 30vh;
+}
+
+.page-header-icon {
+	font-size: 3rem;
+	margin-bottom: 1rem;
+}
+
+.page-header-icon-with-cover {
+	margin-top: -0.72em;
+	margin-left: 0.07em;
+}
+
+.page-header-icon img {
+	border-radius: 3px;
+}
+
+.link-to-page {
+	margin: 1em 0;
+	padding: 0;
+	border: none;
+	font-weight: 500;
+}
+
+p > .user {
+	opacity: 0.5;
+}
+
+td > .user,
+td > time {
+	white-space: nowrap;
+}
+
+input[type="checkbox"] {
+	margin-right: 0.4em;
+	vertical-align: middle;
+}
+
+p {
+	margin-top: 0.5em;
+	margin-bottom: 0.5em;
+}
+
+.image {
+	border: none;
+	margin: 1.5em 0;
+	padding: 0;
+	border-radius: 0;
+	text-align: center;
+}
+
+.code,
+code {
+	background: rgba(135, 131, 120, 0.15);
+	border-radius: 3px;
+	padding: 0.2em 0.4em;
+	border-radius: 3px;
+	font-size: 85%;
+	tab-size: 2;
+}
+
+code {
+	color: #eb5757;
+}
+
+.code {
+	padding: 1.5em 1em;
+}
+
+.code-wrap {
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.code > code {
+	background: none;
+	padding: 0;
+	font-size: 100%;
+	color: inherit;
+}
+
+blockquote {
+	font-size: 1em;
+	margin: 1em 0;
+	padding-left: 1em;
+	border-left: 3px solid rgb(55, 53, 47);
+}
+
+blockquote.quote-large {
+	font-size: 1.25em;
+}
+
+.bookmark {
+	text-decoration: none;
+	max-height: 8em;
+	padding: 0;
+	display: flex;
+	width: 100%;
+	align-items: stretch;
+}
+
+a.bookmark {
+	max-height: none;
+	overflow: hidden;
+}
+
+.bookmark-title {
+	font-size: 0.85em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	height: 1.75em;
+	white-space: nowrap;
+}
+
+.bookmark-text {
+	display: flex;
+	flex-direction: column;
+}
+
+.bookmark-info {
+	flex: 4 1 180px;
+	min-width: 0;
+	padding: 12px 14px 14px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.bookmark-image {
+	width: 33%;
+	flex: 1 1 180px;
+	min-width: 0;
+	/* Let the text set the card height, not the cover's intrinsic size. */
+	contain: size;
+	object-fit: cover;
+	border-radius: 1px;
+}
+
+.bookmark-description {
+	color: rgba(55, 53, 47, 0.6);
+	font-size: 0.75em;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: anywhere;
+}
+
+.bookmark-href {
+	font-size: 0.75em;
+	margin-top: 0.25em;
+}
+
+.bookmark-info > .bookmark-href {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tab {
+	margin: 1.25em 0;
+	padding-inline: 1rem;
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+.sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol"; }
+.code { font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace; }
+.serif { font-family: Lyon-Text, Georgia, ui-serif, serif; }
+.mono { font-family: iawriter-mono, Nitti, Menlo, Courier, monospace; }
+.pdf .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK JP'; }
+.pdf:lang(zh-CN) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK SC'; }
+.pdf:lang(zh-TW) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK TC'; }
+.pdf:lang(ko-KR) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK KR'; }
+.pdf .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.pdf .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK JP'; }
+.pdf:lang(zh-CN) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK SC'; }
+.pdf:lang(zh-TW) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK TC'; }
+.pdf:lang(ko-KR) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK KR'; }
+.pdf .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.highlight-default {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.highlight-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.highlight-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.highlight-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.highlight-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.highlight-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.highlight-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.highlight-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.highlight-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.highlight-default_background {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray_background {
+	background: rgba(42, 28, 0, 0.07);
+}
+.highlight-brown_background {
+	background: rgba(139, 46, 0, 0.086);
+}
+.highlight-orange_background {
+	background: rgba(224, 101, 1, 0.129);
+}
+.highlight-yellow_background {
+	background: rgba(211, 168, 0, 0.137);
+}
+.highlight-teal_background {
+	background: rgba(0, 100, 45, 0.09);
+}
+.highlight-blue_background {
+	background: rgba(0, 124, 215, 0.094);
+}
+.highlight-purple_background {
+	background: rgba(102, 0, 178, 0.078);
+}
+.highlight-pink_background {
+	background: rgba(197, 0, 93, 0.086);
+}
+.highlight-red_background {
+	background: rgba(223, 22, 0, 0.094);
+}
+.block-color-default {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.block-color-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.block-color-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.block-color-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.block-color-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.block-color-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.block-color-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.block-color-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.block-color-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.block-color-default_background {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray_background {
+	background: rgba(240, 239, 237, 1);
+}
+.block-color-brown_background {
+	background: rgba(245, 237, 233, 1);
+}
+.block-color-orange_background {
+	background: rgba(251, 235, 222, 1);
+}
+.block-color-yellow_background {
+	background: rgba(249, 243, 220, 1);
+}
+.block-color-teal_background {
+	background: rgba(232, 241, 236, 1);
+}
+.block-color-blue_background {
+	background: rgba(229, 242, 252, 1);
+}
+.block-color-purple_background {
+	background: rgba(243, 235, 249, 1);
+}
+.block-color-pink_background {
+	background: rgba(250, 233, 241, 1);
+}
+.block-color-red_background {
+	background: rgba(252, 233, 231, 1);
+}
+.select-value-color-default { background-color: rgba(42, 28, 0, 0.07); }
+.select-value-color-gray { background-color: rgba(28, 19, 1, 0.11); }
+.select-value-color-brown { background-color: rgba(127, 51, 0, 0.156); }
+.select-value-color-orange { background-color: rgba(196, 88, 0, 0.203); }
+.select-value-color-yellow { background-color: rgba(209, 156, 0, 0.282); }
+.select-value-color-green { background-color: rgba(0, 96, 38, 0.156); }
+.select-value-color-blue { background-color: rgba(0, 118, 217, 0.203); }
+.select-value-color-purple { background-color: rgba(92, 0, 163, 0.141); }
+.select-value-color-pink { background-color: rgba(183, 0, 78, 0.152); }
+.select-value-color-red { background-color: rgba(206, 24, 0, 0.164); }
+
+.checkbox {
+	display: inline-flex;
+	vertical-align: text-bottom;
+	width: 16;
+	height: 16;
+	background-size: 16px;
+	margin-left: 2px;
+	margin-right: 5px;
+}
+
+.checkbox-on {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%2358A9D7%22%2F%3E%0A%3Cpath%20d%3D%22M6.71429%2012.2852L14%204.9995L12.7143%203.71436L6.71429%209.71378L3.28571%206.2831L2%207.57092L6.71429%2012.2852Z%22%20fill%3D%22white%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+
+.checkbox-off {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20x%3D%220.75%22%20y%3D%220.75%22%20width%3D%2214.5%22%20height%3D%2214.5%22%20fill%3D%22white%22%20stroke%3D%22%2336352F%22%20stroke-width%3D%221.5%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+	
+</style><style>@import url('https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex-swap.min.css')</style></head><body><article id="41fc6679-efa9-80af-a2e6-fd873d0535cb" class="page sans"><header><h1 class="page-title" dir="auto">Pruebas Red Neuronal</h1><p class="page-description" dir="auto"></p></header><div class="page-body"><h1 id="41fc6679-efa9-80a1-8055-e26090daf541" class="" dir="auto"><strong>Prueba 1</strong></h1><figure id="41fc6679-efa9-80c4-8d4e-fb51a82f6b2e" dir="ltr"><div class="source"><a href="Pruebas_Red_Neuronal.pdf">attachment:e779846a-724c-42d2-a7d0-9f87686019d9:Pruebas_Red_Neuronal.pdf</a></div></figure><figure id="421c6679-efa9-8037-840d-ee19dc0752a6" dir="ltr"><div class="source"><a href="https://drive.google.com/drive/folders/1rPHXdVKNp6CTzoucNuhWzn__qTiXIYs0?usp=sharing" data-notion-file="https://drive.google.com/drive/folders/1rPHXdVKNp6CTzoucNuhWzn__qTiXIYs0?usp=sharing" data-notion-file-alias="RESULTADOS">RESULTADOS</a></div></figure><h1 id="41fc6679-efa9-80ea-9501-fb7b32688f87" class="" dir="auto"><strong>Prueba 2</strong></h1><figure id="41fc6679-efa9-80d3-a6ff-e43edfdfa3f3" class="image" data-notion-image="Captura_de_pantalla_2026-11-21_171443.png" dir="ltr"><a href="Captura_de_pantalla_2026-11-21_171443.png"><img style="width:703.9886474609375px" src="Captura_de_pantalla_2026-11-21_171443.png"/></a></figure><figure id="41fc6679-efa9-802c-9bb6-f12e245386e2" class="image" data-notion-image="Captura_de_pantalla_2026-11-21_183944.png" dir="ltr"><a href="Captura_de_pantalla_2026-11-21_183944.png"><img style="width:703.95458984375px" src="Captura_de_pantalla_2026-11-21_183944.png"/></a></figure><p id="41fc6679-efa9-80ee-ab9d-ec3cfc99d7c5" class="" dir="auto">Resultados Prueba 2</p><figure id="421c6679-efa9-809d-ac2e-f16c218a85d4" dir="ltr"><div class="source"><a href="https://drive.google.com/drive/folders/1V5VNoXo6fP8hFR-WkXLxacZdXhaCnMWZ" data-notion-file="https://drive.google.com/drive/folders/1V5VNoXo6fP8hFR-WkXLxacZdXhaCnMWZ" data-notion-file-alias="RESULTADOS">RESULTADOS</a></div></figure><figure id="41fc6679-efa9-80aa-bbb1-ffb9482f1967" class="image" data-notion-image="Captura_de_pantalla_2026-11-21_184218.png" dir="ltr"><a href="Captura_de_pantalla_2026-11-21_184218.png"><img style="width:703.9659423828125px" src="Captura_de_pantalla_2026-11-21_184218.png"/></a></figure><figure id="421c6679-efa9-80ec-a75b-faa621c3e4af" class="image" data-notion-image="image.png" dir="ltr"><a href="image.png"><img style="width:1008px" src="image.png"/></a></figure><p id="41fc6679-efa9-803a-bdc5-f7a419f65e57" class="" dir="auto">Gráficas y matriz de confusión para una de las combinaciones. (Concretamente la combinación 11, la cual según la gráfica anterior es la que tiene mejores resultados)</p><figure id="41fc6679-efa9-806a-b684-fb716ca94899" class="image" data-notion-image="image%201.png" dir="ltr"><a href="image%201.png"><img style="width:703.977294921875px" src="image%201.png"/></a></figure><figure id="41fc6679-efa9-80da-bc9e-f5d546879c57" class="image" data-notion-image="image%202.png" dir="ltr"><a href="image%202.png"><img style="width:432px" src="image%202.png"/></a></figure><figure id="41fc6679-efa9-805b-a58f-c01e2fb2e387" class="image" data-notion-image="image%203.png" dir="ltr"><a href="image%203.png"><img style="width:703.9659423828125px" src="image%203.png"/></a></figure><figure id="41fc6679-efa9-8046-8d88-ee3305470c78" class="image" data-notion-image="image%204.png" dir="ltr"><a href="image%204.png"><img style="width:703.9659423828125px" src="image%204.png"/></a></figure><h3 id="41fc6679-efa9-8028-8045-c05ab682dabf" class="" dir="auto">Red Neuronal:</h3><p id="41fc6679-efa9-80fb-8be5-d6203e32faec" class="" dir="auto"><em>MODELO ACTIVO PARA PREDICCIONES<br/>CNN original<br/>Entrada RGB: 3 × 32 × 32<br/>Salidas: 6<br/>Parámetros: 260,654</em></p><p id="41fc6679-efa9-8005-99ed-fba7077ac82b" class="" dir="auto"><em>01  Conv2d(3, 16, kernel_size=(5, 5), stride=(1, 1), padding=(2, 2))  → (16, 32, 32)   [1,216 parámetros]<br/>02  ReLU()                                                            → (16, 32, 32)   [0 parámetros]<br/>03  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (16, 16, 16)   [0 parámetros]<br/>04  Conv2d(16, 32, kernel_size=(5, 5), stride=(1, 1), padding=(2, 2)) → (32, 16, 16)   [12,832 parámetros]<br/>05  ReLU()                                                            → (32, 16, 16)   [0 parámetros]<br/>06  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (32, 8, 8)   [0 parámetros]<br/>07  Flatten(start_dim=1, end_dim=-1)                                  → (2048,)   [0 parámetros]<br/>08  Linear(in_features=2048, out_features=120, bias=True)             → (120,)   [245,880 parámetros]<br/>09  ReLU()                                                            → (120,)   [0 parámetros]<br/>10  Linear(in_features=120, out_features=6, bias=True)                → (6,)   [726 parámetros]</em></p><p id="41fc6679-efa9-8040-86a6-cbc95a4998f1" class="" dir="auto">
+</p><p id="41fc6679-efa9-807b-ab28-d561e3e33e32" class="" dir="auto">Conclusiones:</p><p id="41fc6679-efa9-808a-ab41-d897e3563e87" class="" dir="auto">En esta segunda prueba sigue persistiendo el overfitting. Las gráficas (exceptuando la de la entropía cruzada) y la matriz de confusión son bastante buenas, pero la gráfica de entropía cruzada es la que muestra que, al igual que en la primera prueba, la red se ha ajustado a las imágenes de entrenamiento, por lo que los resultados del entrenamiento son prácticamente perfectos como se puede ver en la gráfica de aciertos, mientras que en la validación comete errores.</p><p id="41fc6679-efa9-8090-b06f-e01795c3d9b8" class="" dir="auto">Por tanto, es necesario realizar más tests modificando los valores de los hiperparámetros hasta solucionar el overfitting.</p><p id="421c6679-efa9-8098-8f77-db19d096e415" class="" dir="auto">
+</p><h1 id="421c6679-efa9-80fe-9fd2-eeaef24953c0" class="" dir="auto"><strong>Prueba 3</strong></h1><figure id="421c6679-efa9-8025-8db4-dbb5b033df6c" class="image" data-notion-image="image%205.png" dir="ltr"><a href="image%205.png"><img style="width:1008px" src="image%205.png"/></a></figure><figure id="421c6679-efa9-80e6-a34f-d9396180fd8c" dir="ltr"><div class="source"><a href="https://drive.google.com/drive/folders/1Sv1-wnYfBGK8WgmNnTz3f3du0aG0Gxec?usp=drive_link" data-notion-file="https://drive.google.com/drive/folders/1Sv1-wnYfBGK8WgmNnTz3f3du0aG0Gxec?usp=drive_link" data-notion-file-alias="RESULTADOS">RESULTADOS</a></div></figure><figure id="421c6679-efa9-80c5-8462-d44fc391deba" dir="ltr"><div class="source"><a href="red_neuronal.txt" data-notion-file="red_neuronal.txt" data-notion-file-alias="red_neuronal.txt">red_neuronal.txt</a></div></figure><figure id="421c6679-efa9-8065-8964-cc557ece3def" class="image" data-notion-image="curvas.png" dir="ltr"><a href="curvas.png"><img style="width:703.9886474609375px" src="curvas.png"/></a></figure><figure id="421c6679-efa9-80fc-9260-fccc4a10cda7" class="image" data-notion-image="matriz_confusion.png" dir="ltr"><a href="matriz_confusion.png"><img style="width:704px" src="matriz_confusion.png"/></a></figure><p id="421c6679-efa9-80c9-a78a-fe48c1de7085" class="" dir="auto">Conclusiones de la prueba. Pese a que la matriz de confusión sigue saliendo bien. En la gráfica de entropía cruzada el overfitting es cada vez más claro.</p><h1 id="421c6679-efa9-8050-9c19-d07c4fc1d7f0" class="" dir="auto"><strong>Prueba 4</strong></h1><figure id="421c6679-efa9-8087-b55c-e8a72ed9db40" class="image" data-notion-image="image%206.png" dir="ltr"><a href="image%206.png"><img style="width:1056px" src="image%206.png"/></a></figure><figure id="421c6679-efa9-8039-99f5-fe50dcb90e94" class="image" data-notion-image="image%207.png" dir="ltr"><a href="image%207.png"><img style="width:1008px" src="image%207.png"/></a></figure><figure id="421c6679-efa9-80ae-b1bd-f3812bc18815" class="image" data-notion-image="image%208.png" dir="ltr"><a href="image%208.png"><img style="width:703.9886474609375px" src="image%208.png"/></a></figure><figure id="421c6679-efa9-8043-a9ee-f1c97d482d6c" dir="ltr"><div class="source"><a href="https://drive.google.com/drive/folders/1hY74cb76-EOs4dwF8iRVHTG_Y8CAj1nN?usp=sharing" data-notion-file="https://drive.google.com/drive/folders/1hY74cb76-EOs4dwF8iRVHTG_Y8CAj1nN?usp=sharing" data-notion-file-alias="RESULTADOS">RESULTADOS</a></div></figure><p id="421c6679-efa9-8082-93a8-edc0973fdc1d" class="" dir="auto">Se mantiene el overfitting, hay que seguir haciendo tests</p><h1 id="421c6679-efa9-8034-bf07-c42eefbdd34d" class="" dir="auto"><strong>Prueba 5</strong></h1><p id="421c6679-efa9-804c-ae5d-df9d5524ea04" class="" dir="auto">En esta prueba he modificado el hiperparámetro Máx. imágenes/bioma, dicho hiperparámetro lo he puesto a 100 (es decir que coja como máximo 100 imágenes por bioma)</p><figure id="421c6679-efa9-8003-a812-cea72ee34503" class="image" data-notion-image="image%209.png" dir="ltr"><a href="image%209.png"><img style="width:912px" src="image%209.png"/></a></figure><figure id="421c6679-efa9-807a-8b9f-db5cab1bdb86" class="image" data-notion-image="image%2010.png" dir="ltr"><a href="image%2010.png"><img style="width:912px" src="image%2010.png"/></a></figure><figure id="421c6679-efa9-806e-939b-dd20e29e0a5e" class="image" data-notion-image="image%2011.png" dir="ltr"><a href="image%2011.png"><img style="width:480px" src="image%2011.png"/></a></figure><figure id="421c6679-efa9-80b3-a3ef-e5b4b315f521" dir="ltr"><div class="source"><a href="https://drive.google.com/drive/folders/1eFZZeoN3RwMgSCn31AbzJBPKnb-MYGQI?usp=sharing" data-notion-file="https://drive.google.com/drive/folders/1eFZZeoN3RwMgSCn31AbzJBPKnb-MYGQI?usp=sharing" data-notion-file-alias="RESULTADOS">RESULTADOS</a></div></figure><p id="421c6679-efa9-80c3-9ac2-f8d976d5fe0e" class="" dir="auto">
+</p><h1 id="421c6679-efa9-807a-9516-d1930d8736c1" class="" dir="auto"><strong>Prueba 6</strong></h1><figure id="421c6679-efa9-8098-bcb5-e127be4b0d8c" class="image" data-notion-image="image%2012.png" dir="ltr"><a href="image%2012.png"><img style="width:100%" src="image%2012.png"/></a></figure><figure id="421c6679-efa9-803c-982a-ed3dd9b28080" class="image" data-notion-image="image%2013.png" dir="ltr"><a href="image%2013.png"><img style="width:703.9886474609375px" src="image%2013.png"/></a></figure><h2 id="422c6679-efa9-800f-aa5b-ecda1a6cb8ad" class="" dir="auto">1. Objetivo del experimento</h2><p id="422c6679-efa9-8060-b0cf-f2f4bd4d392e" class="" dir="auto">El objetivo consiste en determinar una combinación adecuada de hiperparámetros para la red neuronal convolucional encargada de clasificar biomas de Minecraft. Se realizó un barrido exhaustivo de dos parámetros:</p><ul id="422c6679-efa9-8014-ae29-faf646d17f9c" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Épocas:</strong> de 1 a 32.</li></ul><ul id="422c6679-efa9-801f-9f2e-cd6542244bf9" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Batch size:</strong> de 1 a 64.</li></ul><p id="422c6679-efa9-80d3-b241-c87bb481f6bc" class="" dir="auto">En total se evaluaron <strong>2.048 configuraciones</strong>, manteniendo constantes el resto de hiperparámetros. Se busca alcanzar una buena capacidad predictiva sin aumentar innecesariamente el tiempo de entrenamiento. Para analizar los resultados se utilizaron representaciones tridimensionales de Test Accuracy, Validation Accuracy, Test Loss y Validation Loss. Cada superficie relaciona las épocas máximas configuradas y el tamaño del batch con una métrica del checkpoint seleccionado.</p><h2 id="422c6679-efa9-80f4-bba0-d0192ca65ea8" class="" dir="auto">2. Análisis del Test Accuracy</h2><h3 id="422c6679-efa9-803a-8008-ec77f8b84379" class="" dir="auto">2.1. Influencia del Batch Size</h3><figure id="422c6679-efa9-80d2-8e01-e45e7be64981" class="image" data-notion-image="37a60ea3-769d-4e47-b5f9-eecc29f43f83.png" dir="ltr"><a href="37a60ea3-769d-4e47-b5f9-eecc29f43f83.png"><img src="37a60ea3-769d-4e47-b5f9-eecc29f43f83.png"/></a></figure><p id="422c6679-efa9-8054-a454-e59b55407e14" class="" dir="auto"><em>Figura 1. Test Accuracy desde la perspectiva del tamaño del batch. Los rombos señalan los máximos observados.</em></p><p id="422c6679-efa9-80b5-b60b-d5d345f28caa" class="" dir="auto">La superficie presenta crestas y valles que se prolongan a lo largo del eje de las épocas. Esto sugiere que, dentro del rango estudiado, el tamaño del batch influye considerablemente en la precisión final, mientras que el número de épocas deja de proporcionar mejoras apreciables a partir de cierto punto.</p><p id="422c6679-efa9-8092-83cf-ce736b6b7361" class="" dir="auto">Entre los candidatos destacan los tamaños <strong>34 y 51</strong>. Ambos alcanzan un Test Accuracy del <strong>84,17 %</strong>, y mantienen dicho resultado en múltiples configuraciones consecutivas de épocas. A diferencia de un máximo aislado, estas mesetas permiten identificar candidatos menos sensibles al presupuesto máximo de entrenamiento dentro de este barrido.</p><h3 id="422c6679-efa9-80ce-8bc7-e8ba2e60729a" class="" dir="auto">2.2. Influencia del número de épocas</h3><figure id="422c6679-efa9-80e3-9ca9-d01fe019a4cd" class="image" data-notion-image="7013fba7-52ce-406d-8f14-d8c170e73fc8.png" dir="ltr"><a href="7013fba7-52ce-406d-8f14-d8c170e73fc8.png"><img src="7013fba7-52ce-406d-8f14-d8c170e73fc8.png"/></a></figure><p id="422c6679-efa9-80c0-a23d-d990fdb21bcd" class="" dir="auto"><em>Figura 2. Perspectiva que permite observar la estabilización del accuracy conforme aumentan las épocas.</em></p><p id="422c6679-efa9-8007-a7d6-c8a44b138914" class="" dir="auto">Las variaciones de accuracy se concentran principalmente en las primeras épocas. A partir de aproximadamente 10, la superficie comienza a estabilizarse. Los valores medios de los 64 tamaños de batch son:</p><table id="422c6679-efa9-8087-8c8a-d9a1381f5aa1" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="422c6679-efa9-805c-9286-c1babe9de857" dir="ltr"><th id="g^Ey" class="simple-table-header-color simple-table-header">Épocas</th><th id="&gt;f_J" class="simple-table-header-color simple-table-header">Test Accuracy medio</th><th id="D\?T" class="simple-table-header-color simple-table-header">Validation Accuracy medio</th></tr></thead><tbody><tr id="422c6679-efa9-80f4-9f0c-c777fcc4ce78" dir="ltr"><td id="g^Ey" class="">1</td><td id="&gt;f_J" class="">78,83 %</td><td id="D\?T" class="">78,81 %</td></tr><tr id="422c6679-efa9-80c6-9b7d-d4516333997e" dir="ltr"><td id="g^Ey" class="">5</td><td id="&gt;f_J" class="">79,41 %</td><td id="D\?T" class="">82,13 %</td></tr><tr id="422c6679-efa9-801c-8235-e4de0320525f" dir="ltr"><td id="g^Ey" class="">8</td><td id="&gt;f_J" class="">79,77 %</td><td id="D\?T" class="">83,01 %</td></tr><tr id="422c6679-efa9-80f8-abf7-d4759fc9b60c" dir="ltr"><td id="g^Ey" class="">10</td><td id="&gt;f_J" class="">79,97 %</td><td id="D\?T" class="">83,06 %</td></tr><tr id="422c6679-efa9-80ed-ae2a-c07405c4d182" dir="ltr"><td id="g^Ey" class="">15</td><td id="&gt;f_J" class="">80,18 %</td><td id="D\?T" class="">83,24 %</td></tr><tr id="422c6679-efa9-80a8-bb21-c17ef882319e" dir="ltr"><td id="g^Ey" class="">20</td><td id="&gt;f_J" class="">80,18 %</td><td id="D\?T" class="">83,24 %</td></tr><tr id="422c6679-efa9-801f-91a5-eb1e2fcd1c81" dir="ltr"><td id="g^Ey" class="">32</td><td id="&gt;f_J" class="">80,18 %</td><td id="D\?T" class="">83,24 %</td></tr></tbody></table><p id="422c6679-efa9-8011-b2e1-ca41a0ea708c" class="" dir="auto">Pasar de 10 a 15 épocas aporta aproximadamente 0,21 puntos porcentuales de Test Accuracy medio. Pasar de 15 a 32 no aporta ninguna mejora media de accuracy en este experimento. No obstante, las regiones planas también se explican por la recuperación del mejor checkpoint según el F1 macro de validación: aumentar el número de épocas permitidas no implica seleccionar una época posterior.</p><h2 id="422c6679-efa9-8094-9ff4-fac0c3adc76b" class="" dir="auto">3. Análisis del Validation Loss</h2><figure id="422c6679-efa9-806d-bb6c-f521d446fe4f" class="image" data-notion-image="3503b86a-976d-476d-83ff-ecca43f60595.png" dir="ltr"><a href="3503b86a-976d-476d-83ff-ecca43f60595.png"><img src="3503b86a-976d-476d-83ff-ecca43f60595.png"/></a></figure><p id="422c6679-efa9-80e0-8f3e-da2668fbf498" class="" dir="auto"><em>Figura 3. Validation Loss en función del batch size y las épocas.</em></p><p id="422c6679-efa9-80b2-9131-d6fadb7c64b7" class="" dir="auto">La pérdida complementa al accuracy porque también penaliza la confianza asignada a predicciones incorrectas. La gráfica muestra que los tamaños pequeños suelen presentar pérdidas superiores y mayores irregularidades. Se identifica una región favorable entre <strong>30 ≤ batch size ≤ 60</strong>.</p><p id="422c6679-efa9-80b4-9205-ed3ca95d19df" class="" dir="auto">Tomando las configuraciones de 15 épocas:</p><table id="422c6679-efa9-8052-bea0-d8ab0c9d466e" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="422c6679-efa9-80e3-b627-d6fed68f2ca8" dir="ltr"><th id="TTMx" class="simple-table-header-color simple-table-header">Intervalo de batch size</th><th id="_^|~" class="simple-table-header-color simple-table-header">Validation Loss medio</th></tr></thead><tbody><tr id="422c6679-efa9-801d-a0ff-c78a05b900b7" dir="ltr"><td id="TTMx" class="">1–29</td><td id="_^|~" class="">0,9273</td></tr><tr id="422c6679-efa9-80e1-b1a4-d0a1d792f804" dir="ltr"><td id="TTMx" class="">30–60</td><td id="_^|~" class="">0,6375</td></tr><tr id="422c6679-efa9-80c6-bac6-fa9818f57c16" dir="ltr"><td id="TTMx" class="">61–64</td><td id="_^|~" class="">0,6460</td></tr></tbody></table><p id="422c6679-efa9-8063-aa41-cd72fede6222" class="" dir="auto">Esta observación refuerza la selección de los tamaños 34 y 51, ambos situados dentro de la región favorable. El mínimo absoluto de validación se obtiene con batch 36 y 2 épocas (0,53679), pero la selección final considera varias métricas y el coste computacional, no únicamente un mínimo puntual.</p><h2 id="422c6679-efa9-800e-bdce-f5814d66d9a2" class="" dir="auto">4. Análisis del Test Loss</h2><figure id="422c6679-efa9-80fa-b56f-d80c1be5513f" class="image" data-notion-image="417e5f7d-c533-4d75-83b0-29258963a06d.png" dir="ltr"><a href="417e5f7d-c533-4d75-83b0-29258963a06d.png"><img src="417e5f7d-c533-4d75-83b0-29258963a06d.png"/></a></figure><p id="422c6679-efa9-80b9-9f8c-c236d7630b32" class="" dir="auto"><em>Figura 4. Test Loss desde la perspectiva del batch size.</em></p><p id="422c6679-efa9-8067-93ff-e4db9c8424f1" class="" dir="auto">La gráfica presenta un comportamiento parcialmente similar al de validación. Los batches pequeños muestran irregularidades y los intermedios suelen ofrecer pérdidas más reducidas a las 15 épocas.</p><table id="422c6679-efa9-8029-9d7e-e53d378d357c" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="422c6679-efa9-803a-be16-cea4ac88ae05" dir="ltr"><th id="=mag" class="simple-table-header-color simple-table-header">Intervalo de batch size</th><th id="rppH" class="simple-table-header-color simple-table-header">Test Loss medio</th></tr></thead><tbody><tr id="422c6679-efa9-8085-b3f7-e03685fff565" dir="ltr"><td id="=mag" class="">1–29</td><td id="rppH" class="">0,7898</td></tr><tr id="422c6679-efa9-8040-b008-e70e8182b409" dir="ltr"><td id="=mag" class="">30–60</td><td id="rppH" class="">0,6384</td></tr><tr id="422c6679-efa9-80f0-85ec-ca16099c149f" dir="ltr"><td id="=mag" class="">61–64</td><td id="rppH" class="">0,7098</td></tr></tbody></table><h3 id="422c6679-efa9-807d-aa5d-dd4648b960b6" class="" dir="auto">4.1. Descarte de óptimos aislados</h3><p id="422c6679-efa9-80b4-8587-f23b4a360834" class="" dir="auto">El mínimo absoluto de Test Loss aparece con 2 épocas y batch 5 (0,45181). Sin embargo, su Validation Accuracy es del 78,13 %, inferior al de los dos candidatos principales. Por tanto, se descarta como configuración de referencia, no porque sea un dato inválido, sino porque no ofrece el mismo equilibrio entre métricas. Se prioriza una región de buen rendimiento conjunto en lugar de un extremo aislado.</p><h2 id="422c6679-efa9-806d-a631-df0474c80795" class="" dir="auto">5. Selección del número de épocas</h2><figure id="422c6679-efa9-80ff-9fca-e3435c6e820e" class="image" data-notion-image="67203458-58ea-448c-8e73-e76307c8337a.png" dir="ltr"><a href="67203458-58ea-448c-8e73-e76307c8337a.png"><img src="67203458-58ea-448c-8e73-e76307c8337a.png"/></a></figure><p id="422c6679-efa9-80c8-a803-c461473096ab" class="" dir="auto"><em>Figura 5. Comparación de las superficies de pérdida de test y validación desde el eje de épocas. La captura de test aparece parcialmente recortada en su parte superior.</em></p><p id="422c6679-efa9-80d4-8f98-e30136813bb2" class="" dir="auto">La inspección de las superficies sugiere que la mayor parte de los cambios ocurre durante las primeras épocas y que, al permitir unas 10–15, se alcanza una zona de estabilización. No debe interpretarse que aumentar las épocas siempre reduzca la pérdida; el checkpoint seleccionado puede conservarse y la pérdida puede incluso aumentar mientras mejora el F1.</p><table id="422c6679-efa9-805f-97eb-ddf2542a566a" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="422c6679-efa9-8019-b5f6-d1bec4bf1efa" dir="ltr"><th id="AM\w" class="simple-table-header-color simple-table-header">Épocas máximas</th><th id="r\Yh" class="simple-table-header-color simple-table-header">Comportamiento observado</th></tr></thead><tbody><tr id="422c6679-efa9-8037-8066-f6f843496f1f" dir="ltr"><td id="AM\w" class="">1–5</td><td id="r\Yh" class="">Cambios importantes en el rendimiento.</td></tr><tr id="422c6679-efa9-805a-a05c-e780db8b0775" dir="ltr"><td id="AM\w" class="">6–10</td><td id="r\Yh" class="">Mejoras progresivamente más reducidas.</td></tr><tr id="422c6679-efa9-805d-bc4a-ffd16900d690" dir="ltr"><td id="AM\w" class="">11–15</td><td id="r\Yh" class="">Estabilización de las métricas de accuracy.</td></tr><tr id="422c6679-efa9-8046-a8d6-c604677b17bd" dir="ltr"><td id="AM\w" class="">16–32</td><td id="r\Yh" class="">Sin mejoras medias adicionales de accuracy.</td></tr></tbody></table><p id="422c6679-efa9-80a0-8307-d5761a30cf4e" class="" dir="auto">Se seleccionan <strong>15 épocas como presupuesto máximo</strong>, no como la época necesariamente óptima. Esto deja margen para recuperar el mejor checkpoint y evita ampliar el presupuesto hasta 32 épocas sin una mejora media de accuracy.</p><h2 id="422c6679-efa9-8056-a131-c53e226fd82c" class="" dir="auto">6. Comparación entre Batch Size 34 y 51</h2><h3 id="422c6679-efa9-802c-b842-d3b095472ca6" class="" dir="auto">6.1. Candidato inicial: Batch Size 51</h3><figure id="422c6679-efa9-801c-8ce6-cec9ae2286bc" class="image" data-notion-image="449f2ef2-375e-4875-8cbb-2b2940598be7.png" dir="ltr"><a href="449f2ef2-375e-4875-8cbb-2b2940598be7.png"><img src="449f2ef2-375e-4875-8cbb-2b2940598be7.png"/></a></figure><p id="422c6679-efa9-8067-85a4-fecfdca75696" class="" dir="auto"><em>Figura 6. Configuración con batch 51 y 8 épocas, que alcanza el máximo Test Accuracy y un F1 macro favorable.</em></p><p id="422c6679-efa9-8085-a57c-f8b2b3cd9fb8" class="" dir="auto">La configuración con batch 51 fue una de las primeras candidatas, debido a su precisión y sus métricas de F1 y pérdida. Al compararla con el batch 34 utilizando el mismo límite de 15 épocas, se obtienen los siguientes resultados:</p><table id="422c6679-efa9-80ab-a3d2-f062825bc78b" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="422c6679-efa9-80ac-a58d-cfbdbcdc0c2d" dir="ltr"><th id="^ha]" class="simple-table-header-color simple-table-header">Métrica</th><th id="ya`~" class="simple-table-header-color simple-table-header">Batch 34</th><th id="HHue" class="simple-table-header-color simple-table-header">Batch 51</th></tr></thead><tbody><tr id="422c6679-efa9-80d2-9975-f49204a0a49f" dir="ltr"><td id="^ha]" class="">Épocas máximas</td><td id="ya`~" class="">15</td><td id="HHue" class="">15</td></tr><tr id="422c6679-efa9-802f-b19a-d2011126fe3c" dir="ltr"><td id="^ha]" class="">Época seleccionada</td><td id="ya`~" class="">9</td><td id="HHue" class="">8</td></tr><tr id="422c6679-efa9-8061-a0dc-f8d14e074e20" dir="ltr"><td id="^ha]" class="">Test Accuracy</td><td id="ya`~" class="">84,17 %</td><td id="HHue" class="">84,17 %</td></tr><tr id="422c6679-efa9-8003-8398-d0946772134e" dir="ltr"><td id="^ha]" class="">Validation Accuracy</td><td id="ya`~" class="">82,29 %</td><td id="HHue" class="">82,29 %</td></tr><tr id="422c6679-efa9-80ae-88a8-c86bcb37bdf6" dir="ltr"><td id="^ha]" class="">Test F1 Macro</td><td id="ya`~" class="">83,60 %</td><td id="HHue" class="">83,78 %</td></tr><tr id="422c6679-efa9-8082-841b-f0b17c0a4e5d" dir="ltr"><td id="^ha]" class="">Validation F1 Macro</td><td id="ya`~" class="">82,45 %</td><td id="HHue" class="">82,54 %</td></tr><tr id="422c6679-efa9-80d6-b6b6-c2236c34d2c0" dir="ltr"><td id="^ha]" class="">Test Loss</td><td id="ya`~" class="">0,6879</td><td id="HHue" class="">0,5709</td></tr><tr id="422c6679-efa9-808b-a413-e99bc62b39cc" dir="ltr"><td id="^ha]" class="">Validation Loss</td><td id="ya`~" class="">0,7864</td><td id="HHue" class="">0,5841</td></tr><tr id="422c6679-efa9-803b-a6c6-e2fd90bb3567" dir="ltr"><td id="^ha]" class="">Tiempo relativo observado</td><td id="ya`~" class="">≈ 0,5×</td><td id="HHue" class="">1×</td></tr><tr id="422c6679-efa9-8024-af6c-f268c7ceaf85" dir="ltr"><td id="^ha]" class="">Velocidad relativa observada</td><td id="ya`~" class="">≈ 2×</td><td id="HHue" class="">1×</td></tr></tbody></table><p id="422c6679-efa9-80a0-9cfd-e267b1870150" class="" dir="auto">El batch 51 presenta mejores pérdidas y un F1 ligeramente superior, por lo que sigue siendo un candidato válido si se da prioridad a esas métricas.</p><h3 id="422c6679-efa9-8021-8557-e6cebebebcb9" class="" dir="auto">6.2. Justificación de la elección del Batch Size 34</h3><p id="422c6679-efa9-80de-a9a3-d615182b4be7" class="" dir="auto">El batch 34 alcanza exactamente los mismos porcentajes de acierto en test y validación que el batch 51. Las diferencias de F1 macro son inferiores a 0,2 puntos porcentuales. La principal ventaja es que, según la observación experimental durante la ejecución, <strong>el batch 34 tarda aproximadamente la mitad que el batch 51</strong>.</p><p id="422c6679-efa9-807b-bfa0-efa5350ca54d" class="" dir="auto">Esto supone una reducción aproximada del 50 % del tiempo de cómputo y una velocidad relativa de aproximadamente 2×, sin sacrificar el accuracy observado. Aunque las pérdidas del batch 51 son menores, el tiempo adicional no se considera justificado para el objetivo prioritario de este experimento: maximizar la capacidad de clasificación y minimizar el coste de entrenamiento.</p><p id="422c6679-efa9-8057-90c1-f28aff05698e" class="" dir="auto">Además, el batch 34 procesa menos imágenes simultáneamente, lo que normalmente reduce la memoria necesaria para las activaciones. El consumo real de VRAM no se ha medido. La ventaja temporal se recoge como observación de la ejecución, pues los CSV no registran tiempos de entrenamiento.</p><h2 id="422c6679-efa9-80fe-b652-c9aae149d3f0" class="" dir="auto">7. Configuración seleccionada</h2><table id="422c6679-efa9-8029-b470-dfbf763f52e9" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="422c6679-efa9-803b-87c5-fecd04a3d6a3" dir="ltr"><th id="~:&lt;v" class="simple-table-header-color simple-table-header">Hiperparámetro</th><th id="FcRB" class="simple-table-header-color simple-table-header">Valor seleccionado</th></tr></thead><tbody><tr id="422c6679-efa9-8012-b7ce-e2100f604a1e" dir="ltr"><td id="~:&lt;v" class="">Épocas máximas</td><td id="FcRB" class=""><strong>15</strong></td></tr><tr id="422c6679-efa9-80a3-837a-c4d921a12029" dir="ltr"><td id="~:&lt;v" class="">Batch size</td><td id="FcRB" class=""><strong>34</strong></td></tr><tr id="422c6679-efa9-8037-849b-ddbbe52b7a4c" dir="ltr"><td id="~:&lt;v" class="">Resolución</td><td id="FcRB" class="">64 × 64</td></tr><tr id="422c6679-efa9-8043-a2a0-d9c4de0437f6" dir="ltr"><td id="~:&lt;v" class="">Learning rate</td><td id="FcRB" class="">0,001</td></tr><tr id="422c6679-efa9-8069-952a-d825dd1358c9" dir="ltr"><td id="~:&lt;v" class="">Optimizador</td><td id="FcRB" class="">AdamW</td></tr></tbody></table><table id="422c6679-efa9-80f5-8648-c125f32e7da9" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="422c6679-efa9-8008-9b1c-d16a9db21099" dir="ltr"><th id="n{=O" class="simple-table-header-color simple-table-header">Métrica</th><th id="aTj@" class="simple-table-header-color simple-table-header">Resultado</th></tr></thead><tbody><tr id="422c6679-efa9-804e-ac46-e0c2b102c536" dir="ltr"><td id="n{=O" class="">Test Accuracy</td><td id="aTj@" class=""><strong>84,17 %</strong></td></tr><tr id="422c6679-efa9-8079-b8e3-f2d23605ef14" dir="ltr"><td id="n{=O" class="">Validation Accuracy</td><td id="aTj@" class="">82,29 %</td></tr><tr id="422c6679-efa9-8053-a871-f6f7194d3464" dir="ltr"><td id="n{=O" class="">Test F1 Macro</td><td id="aTj@" class="">83,60 %</td></tr><tr id="422c6679-efa9-8022-a103-f208d8cf1cf3" dir="ltr"><td id="n{=O" class="">Validation F1 Macro</td><td id="aTj@" class="">82,45 %</td></tr><tr id="422c6679-efa9-80b1-8b47-e6b301c694a5" dir="ltr"><td id="n{=O" class="">Reducción del tiempo frente al batch 51</td><td id="aTj@" class="">≈ 50 % (observada)</td></tr></tbody></table><p id="422c6679-efa9-8042-918c-d1b963f0594e" class="" dir="auto">Esta elección responde a un criterio de <strong>optimización multiobjetivo</strong>: maximizar accuracy y F1, minimizar la pérdida y, especialmente cuando los aciertos son iguales, reducir el tiempo de cómputo. No pretende maximizar simultáneamente todas las métricas. El batch 51 se conserva como alternativa si las pérdidas reciben mayor prioridad.</p><h2 id="422c6679-efa9-80bc-b503-e7594f0ab280" class="" dir="auto">8. Limitaciones del experimento</h2><ul id="422c6679-efa9-806e-a717-f829c67e17ba" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Se utilizó una única semilla aleatoria (42); conviene repetir los candidatos con otras semillas para comprobar la reproducibilidad.</li></ul><ul id="422c6679-efa9-8019-84d1-d9efc51f0da9" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Las regiones planas están condicionadas por la selección del mejor checkpoint.</li></ul><ul id="422c6679-efa9-8099-b172-c26a9745e9c8" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Los CSV no contienen métricas de entrenamiento para estudiar directamente el sobreajuste.</li></ul><ul id="422c6679-efa9-80cf-87f9-c865d1620caf" class="bulleted-list" dir="auto"><li style="list-style-type:disc">El tiempo relativo procede de la observación del experimento, no de un registro de tiempos en los CSV; conviene registrar duración y VRAM en los siguientes barridos.</li></ul><ul id="422c6679-efa9-80c9-b551-cd715ceac822" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Se consultaron métricas de test durante la selección de hiperparámetros; para una evaluación final rigurosa será necesario un conjunto de test independiente que no haya intervenido en la selección.</li></ul><p id="422c6679-efa9-80e6-891d-ece45cabf55e" class="" dir="auto">Por ello, la configuración debe considerarse una referencia experimental provisional y no un óptimo global demostrado.</p><h2 id="422c6679-efa9-80b1-9545-de0beb55295d" class="" dir="auto">9. Conclusiones y siguientes pasos</h2><ol type="1" id="422c6679-efa9-80ff-8bba-dbb00f990dfb" class="numbered-list" start="1" dir="auto"><li>El tamaño del batch muestra una influencia importante en el rendimiento dentro del rango estudiado.</li></ol><ol type="1" id="422c6679-efa9-8017-b3ae-d235e6a9422b" class="numbered-list" start="2" dir="auto"><li>La mayor parte de las mejoras asociadas a las épocas se concentra al inicio; a partir de unas 10–15 épocas las mejoras medias de accuracy son pequeñas o inexistentes.</li></ol><ol type="1" id="422c6679-efa9-8091-9314-e61170acf3e4" class="numbered-list" start="3" dir="auto"><li>Los batches entre 30 y 60 presentan, en general, un comportamiento favorable en las pérdidas.</li></ol><ol type="1" id="422c6679-efa9-80a5-98d2-d4d8422e24b8" class="numbered-list" start="4" dir="auto"><li>Un máximo o mínimo aislado no es necesariamente la mejor configuración conjunta.</li></ol><ol type="1" id="422c6679-efa9-80d6-a21c-cb9019dd835a" class="numbered-list" start="5" dir="auto"><li>Los batches 34 y 51 alcanzan el mismo accuracy; el 51 mejora las pérdidas, pero el 34 ofrece aproximadamente el doble de velocidad según la observación experimental.</li></ol><ol type="1" id="422c6679-efa9-8086-9945-fce32e3fdc3c" class="numbered-list" start="6" dir="auto"><li>Se seleccionan <strong>15 épocas máximas y batch size 34</strong> como configuración de referencia, por su equilibrio entre precisión y eficiencia computacional.</li></ol><p id="422c6679-efa9-804d-a09d-d3cf78395451" class="" dir="auto">En los siguientes experimentos se propone mantener esta configuración como referencia y explorar el learning rate, la resolución, el optimizador y la <span style="border-bottom:0.05em solid">arquitectura de la CNN</span>. De este modo <span style="border-bottom:0.05em solid">se reduce progresivamente el espacio de búsqueda</span> y se aprovecha mejor el presupuesto computacional.</p><h1 id="42ac6679-efa9-8061-91d0-e19a94ce27f8" class="" dir="auto"><strong>Prueba 7</strong></h1><p id="42ac6679-efa9-807b-92ea-df23cff2263d" class="" dir="auto">En esta prueba se ha añadido una clase por defecto (null class), la cual representa toda imagen que no pertenezca a ninguno de los biomas seleccionados. Dicha clase se mantendrá en pruebas posteriores. </p><ul id="42ac6679-efa9-80d5-8974-f49c7b4765a7" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Nótese que ahora hay en total 6 biomas, los 5 que seleccionamos en las pruebas anteriores más la clase null, por lo que ahora el mínimo de 5 biomas se puede alcanzar seleccionando 4 biomas más el bioma por defecto.</li></ul><ul id="42ac6679-efa9-8068-b338-c0e35efadbe2" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Inicialmente la tabla aparece vacía, pero la clase null se añade automáticamente al añadir el primer bioma.</li></ul><p id="42ac6679-efa9-8019-839b-e8ad70b437d6" class="" dir="auto">El valor de los hiperparámetros “Épocas” y “Batch” son los propuestos en la anterior prueba, es decir, 15 épocas y tamaño de batch 34.</p><figure id="42ac6679-efa9-8024-ad6b-c373d34c540d" class="image" data-notion-image="image%2014.png" dir="ltr"><a href="image%2014.png"><img style="width:1008px" src="image%2014.png"/></a></figure><p id="42ac6679-efa9-8072-afb6-d1a673373c5c" class="" dir="auto"><em>Figura 1. Selección de los biomas y los hiperparámetros para la prueba</em></p><p id="42ac6679-efa9-80b4-b79f-f0afcf2025c7" class="" dir="auto">A la red neuronal original se le ha añadido una capa más, se trata de una capa convolutiva “Conv2d” con 64 filtros; con esta modificación se espera que la red neuronal busque patrones cada vez más concretos de la imagen, de tal forma que en lugar de tender a memorizar las imágenes de entrenamiento, como sucedía en pruebas anteriores, la red tendería a aprenderse los patrones de la imagen que permitan identificar y distinguir el bioma de los otros biomas seleccionados.</p><p id="42ac6679-efa9-807f-9ded-ed7555df4db6" class="" dir="auto"><em>PREPARADA PARA EL PRÓXIMO ENTRENAMIENTO<br/>CNN original<br/>Entrada RGB: 3 × 64 × 64<br/>Salidas: 6<br/>Parámetros: 2,032,238</em></p><p id="42ac6679-efa9-8039-8d57-fbea61d4c3f4" class="" dir="auto"><em>01  Conv2d(3, 16, kernel_size=(5, 5), stride=(1, 1), padding=(2, 2))  → (16, 64, 64)   [1,216 parámetros]<br/>02  ReLU()                                                            → (16, 64, 64)   [0 parámetros]<br/>03  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (16, 32, 32)   [0 parámetros]<br/>04  Conv2d(16, 32, kernel_size=(5, 5), stride=(1, 1), padding=(2, 2)) → (32, 32, 32)   [12,832 parámetros]<br/>05  ReLU()                                                            → (32, 32, 32)   [0 parámetros]<br/>06  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (32, 16, 16)   [0 parámetros]<br/>07  Conv2d(32, 64, kernel_size=(5, 5), stride=(1, 1), padding=(2, 2)) → (64, 16, 16)   [51,264 parámetros]<br/>08  Flatten(start_dim=1, end_dim=-1)                                  → (16384,)   [0 parámetros]<br/>09  Linear(in_features=16384, out_features=120, bias=True)            → (120,)   [1,966,200 parámetros]<br/>10  ReLU()                                                            → (120,)   [0 parámetros]<br/>11  Linear(in_features=120, out_features=6, bias=True)                → (6,)   [726 parámetros]</em></p><p id="42ac6679-efa9-805a-9734-efaa2e0cb0b9" class="" dir="auto">Los resultados de esta prueba han sido los siguientes:</p><figure id="42ac6679-efa9-80af-8ba2-cddcc561fbd1" class="image" data-notion-image="image%2015.png" dir="ltr"><a href="image%2015.png"><img style="width:1008px" src="image%2015.png"/></a></figure><p id="42ac6679-efa9-80ab-aa37-c1de6514214b" class="" dir="auto"><em>Figura 2. Gráficas generadas con los resultados de la prueba</em></p><figure id="42ac6679-efa9-80a7-9a52-d8b2a31ed45c" class="image" data-notion-image="image%2016.png" dir="ltr"><a href="image%2016.png"><img style="width:480px" src="image%2016.png"/></a></figure><p id="42ac6679-efa9-80f1-8837-cbd3f50ea106" class="" dir="auto"><em>                                                                        Figura 3. Matriz de confusión obtenida</em></p><figure id="42ac6679-efa9-80e5-a29d-ece945668e71" class="image" data-notion-image="image%2017.png" dir="ltr"><a href="image%2017.png"><img style="width:1056px" src="image%2017.png"/></a></figure><p id="42ac6679-efa9-8040-973c-dcff9be1860d" class="" dir="auto"><em>Figura 4. Estadísticas del resultado para cada bioma expresadas en porcentajes</em></p><figure id="42ac6679-efa9-80fb-ba9f-e24ffeed17b6" class="image" data-notion-image="image%2018.png" dir="ltr"><a href="image%2018.png"><img style="width:1056px" src="image%2018.png"/></a></figure><p id="42ac6679-efa9-803a-bb07-c06c4ec8b995" class="" dir="auto"><em>Figura 5. Datos utilizados para cada bioma expresados numéricamente</em></p><h3 id="42ac6679-efa9-80d7-82a1-d080ee481892" class="" dir="auto">Conclusiones</h3><p id="42ac6679-efa9-80d2-8477-e480e4f9e9b8" class="" dir="auto">En los resultados obtenidos es apreciable cierta mejoría en la precisión, y en general en la mayoría de las estadísticas; no obstante sigue existiendo cierto overfitting.</p><p id="42ac6679-efa9-801c-ac7f-fb6e26d05ded" class="" dir="auto">Por tanto, de los resultados obtenidos podemos deducir que la modificación realizada en la red neuronal es positiva para la red, pero es insuficiente para evitar el overfitting. Por lo que para las siguientes pruebas es necesario añadir más capas a la red neuronal.</p><h1 id="42bc6679-efa9-80f0-8242-d738b7aeaa25" class="" dir="auto"><strong>Prueba 8</strong></h1><p id="42bc6679-efa9-801c-8690-c5f1a1799ed8" class="" dir="auto">He notado que estamos trabajando con un dataset muy limitado en el apartado de river y que sus imagenes son de baja calidad, para combatir esto decidí cambiar la elección de biomas a:</p><table id="c919fb99-79a8-4daf-af4f-d0d5085f9a71" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="0505fc7c-9f22-4361-a12c-262d52450e58" dir="ltr"><th id="~vSp" class="simple-table-header-color simple-table-header">Clase</th><th id="eV]a" class="simple-table-header-color simple-table-header">Imágenes</th></tr></thead><tbody><tr id="874fb8ab-20df-43a0-b7bb-d15a7f1348cf" dir="ltr"><td id="~vSp" class=""><code>birch_forest</code></td><td id="eV]a" class="">816</td></tr><tr id="600084a6-34eb-4c23-80e9-928f0d800ad1" dir="ltr"><td id="~vSp" class=""><code>desert</code></td><td id="eV]a" class="">1.530</td></tr><tr id="3b312554-a269-416c-9993-d79c7cfea661" dir="ltr"><td id="~vSp" class=""><code>forest</code></td><td id="eV]a" class="">2.724</td></tr><tr id="0bb800d3-dc9c-401e-bb96-9a4d0e665031" dir="ltr"><td id="~vSp" class=""><code>Plains</code></td><td id="eV]a" class="">3.012</td></tr><tr id="73fc25b9-4802-47d7-8135-dbbf1bad0b02" dir="ltr"><td id="~vSp" class=""><code>savanna</code></td><td id="eV]a" class="">1.002</td></tr><tr id="ab771195-8891-43a3-864a-5823d5e2b86b" dir="ltr"><td id="~vSp" class=""><code>snowy_tundra</code></td><td id="eV]a" class="">1.254</td></tr><tr id="a4924034-ba07-4f60-b4c9-d3860390e7bf" dir="ltr"><td id="~vSp" class=""><code>swamp</code></td><td id="eV]a" class="">665</td></tr><tr id="3e089468-09e2-48cd-a761-5204286e4911" dir="ltr"><td id="~vSp" class=""><code>taiga</code></td><td id="eV]a" class="">1.596</td></tr><tr id="579250b5-c3ec-405f-b63c-be305132aed9" dir="ltr"><td id="~vSp" class=""><code>Null</code></td><td id="eV]a" class="">2.048</td></tr></tbody></table><p id="42bc6679-efa9-802b-97b3-f273686df989" class="" dir="auto">Null son imagenes de un kaggle que tenía imagenes raras, variadas y en una cantidad razonable: <a href="https://www.kaggle.com/datasets/yiklunchow/caltech256raw">https://www.kaggle.com/datasets/yiklunchow/caltech256raw</a></p><figure id="42bc6679-efa9-806a-a842-ef997f65594e" class="image" data-notion-image="image%2019.png" dir="ltr"><a href="image%2019.png"><img style="width:703.9921875px" src="image%2019.png"/></a></figure><p id="42bc6679-efa9-8060-b6d7-f0eebb1cd705" class="" dir="auto">Aquí están los nuevos biomas donde ahora todos son fácilmente identificables y con suficientes imagenes ~1000. El reto va a ser los arboles, pero no queremos coger un dataset muy fácil o nos quitaría toda la profundidad al trabajo.</p><p id="42bc6679-efa9-80b7-a753-e0e52f056fbd" class="" dir="auto">
+</p><p id="42bc6679-efa9-803b-9fa0-e431a21d606b" class="" dir="auto">Ahora basandonos en la experiencia anterior y dando un tiro a ciegas vamos a poner los siguientes parametros:</p><figure id="42bc6679-efa9-801a-8ae0-f4b41983a9fa" class="image" data-notion-image="image%2020.png" dir="ltr"><a href="image%2020.png"><img style="width:2360px" src="image%2020.png"/></a></figure><p id="42bc6679-efa9-8027-a426-ccfefb91a224" class="" dir="auto">Y vamos a usar esta red neuronal como starting point.</p><p id="3eb541c0-5ef4-4184-ae5e-d3f96b153757" class="" dir="auto">CNN original<br/>Entrada RGB: 3 × 64 × 64<br/>Salidas: 9<br/>Parámetros: 998,297<br/><br/>01  Conv2d(3, 16, kernel_size=(5, 5), stride=(1, 1), padding=(2, 2))  → (16, 64, 64)   [1,216 parámetros]<br/>02  ReLU()                                                            → (16, 64, 64)   [0 parámetros]<br/>03  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (16, 32, 32)   [0 parámetros]<br/>04  Conv2d(16, 32, kernel_size=(5, 5), stride=(1, 1), padding=(2, 2)) → (32, 32, 32)   [12,832 parámetros]<br/>05  ReLU()                                                            → (32, 32, 32)   [0 parámetros]<br/>06  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (32, 16, 16)   [0 parámetros]<br/>07  Flatten(start_dim=1, end_dim=-1)                                  → (8192,)   [0 parámetros]<br/>08  Linear(in_features=8192, out_features=120, bias=True)             → (120,)   [983,160 parámetros]<br/>09  ReLU()                                                            → (120,)   [0 parámetros]<br/>10  Linear(in_features=120, out_features=9, bias=True)                → (9,)   [1,089 parámetros]</p><p id="42bc6679-efa9-800c-a1b6-f70d47edad3b" class="" dir="auto">
+</p><figure id="42bc6679-efa9-8074-a3d2-eb1733a37a49" class="image" data-notion-image="curvas%201.png" dir="ltr"><a href="curvas%201.png"><img style="width:703.9921875px" src="curvas%201.png"/></a></figure><figure id="42bc6679-efa9-80b0-8459-dac6d230bf8e" class="image" data-notion-image="matriz_confusion%201.png" dir="ltr"><a href="matriz_confusion%201.png"><img style="width:704px" src="matriz_confusion%201.png"/></a></figure><p id="42bc6679-efa9-808e-be43-e66aeb916327" class="" dir="auto">Evidentemente  la entropía ya nos hace saber que la red neuronal no esta del todo segura de que esta catalogando y tenemos un overfitting nada más en la época 5!!! La red no aprende y la entropía nos lo hace saber.</p><p id="42bc6679-efa9-8004-b1fd-f6d69d5fa9ab" class="" dir="auto">Esto implica a una cosa muy simple, la red tiene muchos parametros y no puede con tantos; 998,297 es una barbaridad para nuestra red. Por lo que para mitigar este problema vamos a cambiar la red a algo más modesto e intentarlo con los mismos parametros.</p><p id="42bc6679-efa9-80e2-a335-de5eda0057f0" class="" dir="auto">
+</p><p id="42bc6679-efa9-8022-8765-d314c586c451" class="" dir="auto">Este es nuestro sistema que tenemos por defecto (ni idea de donde lo saqué) en la izquierda y el nuevo por la derecha (que no es más que quitar parámetros innecesarios):</p><div id="42bc6679-efa9-805e-a6d0-c7b997574ed4" class="column-list" data-notion-column-list="" dir="auto"><div id="42bc6679-efa9-80bf-8b90-c8321a12a36c" style="width:50%" class="column" data-notion-column-ratio="0.5" dir="auto"><script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" integrity="sha512-7Z9J3l1+EYfeaPKcGXu3MS/7T+w19WtKQY/n+xzmw4hZhJ9tyYmcUS+4QqAlzhicE5LAfMQSF3iFTK9bQdTxXg==" crossorigin="anonymous" referrerPolicy="no-referrer"></script><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" integrity="sha512-tN7Ec6zAFaVSG3TpNAKtk4DOHNpSwKHxxrsiw4GHKESGPs5njn/0sMCUMl2svV4wo4BK/rCP7juYz+zx+l6oeQ==" crossorigin="anonymous" referrerPolicy="no-referrer"/><pre id="42bc6679-efa9-80fe-ba7e-cdc3a77dcb74" class="code code-wrap" data-notion-code-syntax="mermaid"><code class="language-mermaid" style="white-space:pre-wrap;word-break:break-all">flowchart TD
+    A[&quot;Entrada RGB&lt;br/&gt;3 × 64 × 64&quot;]
+    B[&quot;Conv2d + ReLU&lt;br/&gt;16 filtros · Kernel 5×5&lt;br/&gt;16 × 64 × 64&quot;]
+    C[&quot;MaxPool2d&lt;br/&gt;16 × 32 × 32&quot;]
+    D[&quot;Conv2d + ReLU&lt;br/&gt;32 filtros · Kernel 5×5&lt;br/&gt;32 × 32 × 32&quot;]
+    E[&quot;MaxPool2d&lt;br/&gt;32 × 16 × 16&quot;]
+    F[&quot;Flatten&lt;br/&gt;8.192 elementos&quot;]
+    G[&quot;Linear + ReLU&lt;br/&gt;120 neuronas&lt;br/&gt;983.160 parámetros&quot;]
+    H[&quot;Linear&lt;br/&gt;9 clases de salida&quot;]
+    I[&quot;Total: 998.297 parámetros&quot;]
+
+    A --&gt; B --&gt; C --&gt; D --&gt; E --&gt; F --&gt; G --&gt; H --&gt; I
+
+    classDef entrada fill:#eeeeee,stroke:#888888,color:#333333
+    classDef convolucion fill:#dbeafe,stroke:#518dc1,color:#183d60
+    classDef reduccion fill:#ede4fa,stroke:#9a80c1,color:#503b75
+    classDef clasificacion fill:#fcebd5,stroke:#c2964b,color:#79551d
+    classDef salida fill:#dcf2e3,stroke:#52956c,color:#245d38
+    classDef total fill:#eeeeee,stroke:#888888,color:#333333
+
+    class A entrada
+    class B,C,D,E convolucion
+    class F reduccion
+    class G clasificacion
+    class H salida
+    class I total
+</code></pre><p id="42bc6679-efa9-802f-8217-e2c0071261d3" class="" dir="auto">
+</p></div><div id="42bc6679-efa9-80e8-abc3-ef342b0e2a12" style="width:50%" class="column" data-notion-column-ratio="0.5" dir="auto"><pre id="42bc6679-efa9-801e-9555-fde8a9068039" class="code code-wrap" data-notion-code-syntax="mermaid"><code class="language-mermaid" style="white-space:pre-wrap;word-break:break-all">flowchart TD
+    A[&quot;Entrada RGB&lt;br/&gt;3 × 64 × 64&quot;]
+    B[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;16 filtros · Kernel 3×3&lt;br/&gt;16 × 64 × 64&quot;]
+    C[&quot;MaxPool2d&lt;br/&gt;16 × 32 × 32&quot;]
+    D[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;32 filtros · Kernel 3×3&lt;br/&gt;32 × 32 × 32&quot;]
+    E[&quot;MaxPool2d&lt;br/&gt;32 × 16 × 16&quot;]
+    F[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;64 filtros · Kernel 3×3&lt;br/&gt;64 × 16 × 16&quot;]
+    G[&quot;MaxPool2d&lt;br/&gt;64 × 8 × 8&quot;]
+    H[&quot;AdaptiveAvgPool2d&lt;br/&gt;64 × 2 × 2&quot;]
+    I[&quot;Flatten&lt;br/&gt;256 elementos&quot;]
+    J[&quot;Linear + ReLU&lt;br/&gt;64 neuronas&lt;br/&gt;16.448 parámetros&quot;]
+    K[&quot;Dropout&lt;br/&gt;p = 0.3&quot;]
+    L[&quot;Linear&lt;br/&gt;9 clases de salida&quot;]
+    M[&quot;Total: 40.841 parámetros&quot;]
+
+    A --&gt; B --&gt; C --&gt; D --&gt; E --&gt; F --&gt; G --&gt; H --&gt; I --&gt; J --&gt; K --&gt; L --&gt; M
+
+    classDef entrada fill:#eeeeee,stroke:#888888,color:#333333
+    classDef convolucion fill:#dbeafe,stroke:#518dc1,color:#183d60
+    classDef reduccion fill:#ede4fa,stroke:#9a80c1,color:#503b75
+    classDef clasificacion fill:#fcebd5,stroke:#c2964b,color:#79551d
+    classDef salida fill:#dcf2e3,stroke:#52956c,color:#245d38
+    classDef total fill:#eeeeee,stroke:#888888,color:#333333
+
+    class A entrada
+    class B,C,D,E,F,G convolucion
+    class H,I reduccion
+    class J,K clasificacion
+    class L salida
+    class M total
+</code></pre></div></div><p id="93db0e1e-08af-42b0-97a3-c97ce681d2fa" class="" dir="auto"><strong>Modificaciones realizadas</strong></p><ul id="4ca41e8b-ca04-489f-ab5a-65c062e41860" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Reducción del kernel convolucional (5×5 → 3×3)</strong><ul id="42bc6679-efa9-80ff-a2f4-c2fa2b832444" class="bulleted-list" dir="auto"><li style="list-style-type:circle">Esto es algo contraintuitivo, pero nos interesa que la IA se centre en patrones pequeños como las maderas, cesped y demás información, esto aumentará los parametros pero para solventar eso viene lo siguiente.</li></ul></li></ul><ul id="42bc6679-efa9-8012-83ee-fa14c768871e" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Incorporación de una tercera capa convolucional:</strong> aumenta progresivamente los canales de 16 a 32 y posteriormente a 64, permitiendo extraer características visuales más complejas.<ul id="42bc6679-efa9-80e0-8192-dae9ec2f9ea9" class="bulleted-list" dir="auto"><li style="list-style-type:circle">Con la tercera capa convulocional a pesar que empezamos con muchos más datos, cada capa cortan esos por la mitad (65536 → 32768 → 16384) en contraste con la anterior (65536 → 32768).</li></ul><ul id="42bc6679-efa9-800e-859d-d937e85a1230" class="bulleted-list" dir="auto"><li style="list-style-type:circle">Otro MaxPool2 para la tercera capa → No hace más que quedarse con los elementos más sigmificativos de cada capa; en este caso recorre un 2x2 y se queda con el mayor, reduciendo el tamaño por la mitad y dejando solo los valores importantes.</li></ul></li></ul><ul id="42bc6679-efa9-80dc-93a2-e20b9d4eeb2f" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Batch Normalization:</strong> normaliza las activaciones intermedias para favorecer la estabilidad y convergencia del entrenamiento.<ul id="42bc6679-efa9-80ba-b88d-e043695f8ff8" class="bulleted-list" dir="auto"><li style="list-style-type:circle">Aparte de lo anterior nuestra nuevas capas neuronales van a venir con este apartado que en terminos simples pasan los resultados en escalas mucho menores al rededor del 0, para que la red aprenda de patrones y el “””ruido””” desaparesca en la normalización.</li></ul></li></ul><ul id="42bc6679-efa9-80b3-a06d-f9c0cff80ff0" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Adaptive Average Pooling (2×2):</strong> reduce las dimensiones espaciales de los mapas de características, conservando información aproximada sobre su distribución.<ul id="42bc6679-efa9-80e5-8e4c-c9de98d83f92" class="bulleted-list" dir="auto"><li style="list-style-type:circle">Básicamente saca la media de los 8x8 y genera un 2x2 donde la media de cada casilla representa lo mejor posible a la original. Esto lo hacemos porque reduce 16:1 los parametros conservando las ideas importantes.</li></ul><ul id="42bc6679-efa9-8001-b3c4-d65604576ea4" class="bulleted-list" dir="auto"><li style="list-style-type:circle"><strong>Reducción del Flatten (8.192 → 256):</strong> Evidentemente al llegarle solo 16:1 ahora solo le llega una cantidad mínima para aplanar.</li></ul></li></ul><ul id="42bc6679-efa9-8029-a105-e2c2c1efc10d" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Reducción de neuronas de la capa oculta (120 → 64):</strong> limita la capacidad de memorización del clasificador.<ul id="42bc6679-efa9-80ca-bef8-fa867a36ef39" class="bulleted-list" dir="auto"><li style="list-style-type:circle">Ahora la última capa no necesitamos tantos elementos de reconocimiento, por lo que 64 es más que de sobra.</li></ul></li></ul><ul id="42bc6679-efa9-807d-96bd-d761abe9f6d6" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Dropout (0,3):</strong> desactiva aleatoriamente activaciones durante el entrenamiento con una probabilidad del 30 %.<ul id="42bc6679-efa9-802f-a62e-ee4ed093b28f" class="bulleted-list" dir="auto"><li style="list-style-type:circle">reduciendo la dependencia de determinadas neuronas, animando a la cohesión y conseguir rebundancia en la red (importante para que sea robusta).</li></ul></li></ul><p id="42bc6679-efa9-80cc-91d9-fafe3c8be5d4" class="" dir="auto">Ahora ejecutamos la red neuronal con los mismos parametros y esperamos los resultados.</p><figure id="42bc6679-efa9-80ac-a2f1-c52dfe1504b0" class="image" data-notion-image="image%2021.png" dir="ltr"><a href="image%2021.png"><img style="width:2350px" src="image%2021.png"/></a></figure><figure id="42bc6679-efa9-802f-ae16-e46028c58501" class="image" data-notion-image="curvas%202.png" dir="ltr"><a href="curvas%202.png"><img style="width:703.9921875px" src="curvas%202.png"/></a></figure><figure id="42bc6679-efa9-8074-b325-d5b8f0805251" class="image" data-notion-image="matriz_confusion%202.png" dir="ltr"><a href="matriz_confusion%202.png"><img style="width:704px" src="matriz_confusion%202.png"/></a></figure><p id="42bc6679-efa9-80ef-922b-f3c945044806" class="" dir="auto">Como era de esperar, una abrumadora mejora en todos los aspectos. Ahora sería trabajo de hacer algo de fine tuning y ya tendríamos una red muy fuerte. Tan solo sabiendo interpretar las graficas iniciales y cambiando la red a corde a como nos pedía la red.</p><p id="42bc6679-efa9-800b-9cb2-c11cd9907ec5" class="" dir="auto">*Los picos se deben a que tenemos el dropout de 0.3 y que durante su entrenamiento puede que se le desactiven algunas importantes, pero a medida que pasa el tiempo la red se refuerza y vemos como ya apenas hay un overfitting en lo más mínimo, casi parece que pueda conseguir alguna iteración más.</p><figure id="42bc6679-efa9-80f5-a3d2-df5136c84771" dir="ltr"><div class="source"><a href="biomes.json" data-notion-file="biomes.json" data-notion-file-alias="biomes.json">biomes.json</a></div></figure><figure id="42bc6679-efa9-807d-b516-e5650f245f5b" dir="ltr"><div class="source"><a href="3-depth-neuro.json" data-notion-file="3-depth-neuro.json" data-notion-file-alias="3-depth-neuro.json">3-depth-neuro.json</a></div></figure><figure id="42bc6679-efa9-80f6-a56b-f0730f6666e3" dir="ltr"><div class="source"><a href="model.pth" data-notion-file="model.pth" data-notion-file-alias="model.pth">model.pth</a></div></figure><h1 id="42ec6679-efa9-8061-a97b-eba9c283c31e" class="" dir="auto"><strong>Prueba 9</strong></h1><figure id="42ec6679-efa9-805f-8859-de1673e8307d" class="image" data-notion-image="image%2022.png" dir="ltr"><a href="image%2022.png"><img style="width:2486px" src="image%2022.png"/></a></figure><figure id="42ec6679-efa9-8088-b193-f013244d4e7d" class="image" data-notion-image="image%2023.png" dir="ltr"><a href="image%2023.png"><img style="width:2492px" src="image%2023.png"/></a></figure><p id="42ec6679-efa9-80ba-b108-c4fd5ebb9d9d" class="" dir="auto">Aquí hemos hecho un barrido entre batch sizes y épocas para poder ver cual da mejores resultados sin sobre entrenarse. Para ahorrar tiempo marqué en rojo los máximos/mínimos dependiendo de cual nos interese y anoté los puntos de interés.</p><figure id="42ec6679-efa9-800a-a77f-faef0b3634b6" class="image" data-notion-image="image%2024.png" dir="ltr"><a href="image%2024.png"><img style="width:703.9921875px" src="image%2024.png"/></a></figure><p id="42ec6679-efa9-80f7-9da6-e86ab296b1e7" class="" dir="auto">Encontramos overfitting por lo que es exactamente lo que queríamos y pudimos encontrar los máximos para cada caso y sus valores asociados.</p><p id="42ec6679-efa9-8051-aeda-d658e4735172" class="" dir="auto">Por pura casualidad todos son con batch 58, es un número muy curioso y un detalle anómalo, esto puede indicar que la red esta encontrando problemas cuando se le entrena con más imagenes.</p><p id="42ec6679-efa9-805f-883b-dbe9b3bbc7f3" class="" dir="auto">De igual forma podemos ver como no podemos mejorar de un 98% con el setup actual, ahora tenemos la opción de seguir refinando parametros o en un mejor caso mirar a la red y tratar de encontrar por qué esa constante aparece.</p><h1 id="42dc6679-efa9-80d0-a064-c749422b0419" class="" dir="auto"><strong>Prueba 10</strong></h1><p id="42dc6679-efa9-8026-8969-d6af555c044d" class="" dir="auto">Para la realización de la siguiente prueba se han realizado una serie de modificaciones en la Red Neuronal y en los hiperparámetros, con la finalidad de afinar un poco más la precisión de la red diseñada en la anterior prueba, la cual ya tiene de base un porcentaje de acierto muy elevado pero presenta en la entropía algunos picos de overfitting. Además dicha prueba también tiene por objetivo alcanzar una precisión todavía más alta que la de la red actual, ya que esta Red Neuronal está pensada para ayudar a identificar biomas de Minecraft a personas con discapacidad visual de algún tipo, por lo que es importante que la tasa de aciertos sea prácticamente del 100%.</p><p id="42dc6679-efa9-80dd-9c29-c7ec857c4176" class="" dir="auto">Las modificaciones realizadas son las siguientes:</p><p id="42dc6679-efa9-80f2-b483-d4be1fbbeac1" class="" dir="auto">El número de épocas es 50, ya que a partir de 40 épocas la entropía empezaba a converger hacia 0; de cara a las posteriores pruebas, el rango recomendable de épocas es 50-60.</p><p id="42dc6679-efa9-8021-8333-e7fdad45f8c6" class="" dir="auto">El batch-size es 32, en lugar de 34, ya que es preferible que dicho hiperparámetro sea una potencia de 2, y 32 es la más cercana a 34.</p><p id="42dc6679-efa9-8092-a32d-c84129f930fe" class="" dir="auto">El tamaño ha sido puesto a 128, para conservar detalles pequeños del terreno, esto es útil si la resolución de la imagen lo permite (esto lo descubriremos tras realizar la prueba)</p><p id="42dc6679-efa9-8091-a6a6-c4f8dd1052db" class="" dir="auto">El Plan LR ha sido puesto en el modo C<em>osine Annealing</em>, para eliminar picos de validación y suavizar la convergencia.</p><figure id="42dc6679-efa9-80c1-bf67-c360c4befab4" class="image" data-notion-image="Test_9.png" dir="ltr"><a href="Test_9.png"><img style="width:960px" src="Test_9.png"/></a></figure><p id="42dc6679-efa9-80c8-bc9f-da498a454055" class="" dir="auto">En la Red Neuronal los cambios realizados han sido los siguientes:</p><div id="42dc6679-efa9-80b1-b0cc-ddedf5695b22" class="column-list" data-notion-column-list="" dir="auto"><div id="42dc6679-efa9-80f4-8812-e380ad2d05d5" style="width:50%" class="column" data-notion-column-ratio="0.5" dir="auto"><pre id="42dc6679-efa9-8061-9012-fbd02d0ded83" class="code code-wrap" data-notion-code-syntax="mermaid"><code class="language-mermaid" style="white-space:pre-wrap;word-break:break-all">flowchart TD
+    A[&quot;Entrada RGB&lt;br/&gt;3 × 64 × 64&quot;]
+    B[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;16 filtros · Kernel 3×3&lt;br/&gt;16 × 64 × 64&quot;]
+    C[&quot;MaxPool2d&lt;br/&gt;16 × 32 × 32&quot;]
+    D[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;32 filtros · Kernel 3×3&lt;br/&gt;32 × 32 × 32&quot;]
+    E[&quot;MaxPool2d&lt;br/&gt;32 × 16 × 16&quot;]
+    F[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;64 filtros · Kernel 3×3&lt;br/&gt;64 × 16 × 16&quot;]
+    G[&quot;MaxPool2d&lt;br/&gt;64 × 8 × 8&quot;]
+    H[&quot;AdaptiveAvgPool2d&lt;br/&gt;64 × 2 × 2&quot;]
+    I[&quot;Flatten&lt;br/&gt;256 elementos&quot;]
+    J[&quot;Linear + ReLU&lt;br/&gt;64 neuronas&lt;br/&gt;16.448 parámetros&quot;]
+    K[&quot;Dropout&lt;br/&gt;p = 0.3&quot;]
+    L[&quot;Linear&lt;br/&gt;9 clases de salida&quot;]
+    M[&quot;Total: 40.841 parámetros&quot;]
+
+    A --&gt; B --&gt; C --&gt; D --&gt; E --&gt; F --&gt; G --&gt; H --&gt; I --&gt; J --&gt; K --&gt; L --&gt; M
+
+    classDef entrada fill:#eeeeee,stroke:#888888,color:#333333
+    classDef convolucion fill:#dbeafe,stroke:#518dc1,color:#183d60
+    classDef reduccion fill:#ede4fa,stroke:#9a80c1,color:#503b75
+    classDef clasificacion fill:#fcebd5,stroke:#c2964b,color:#79551d
+    classDef salida fill:#dcf2e3,stroke:#52956c,color:#245d38
+    classDef total fill:#eeeeee,stroke:#888888,color:#333333
+
+    class A entrada
+    class B,C,D,E,F,G convolucion
+    class H,I reduccion
+    class J,K clasificacion
+    class L salida
+    class M total</code></pre><p id="42dc6679-efa9-80fe-bb06-cd6da5fae07f" class="" dir="auto"><em>Figura 9.1 Red Neuronal Actual</em></p><p id="42dc6679-efa9-802e-9060-fc5449f1a655" class="" dir="auto">
+</p><p id="42dc6679-efa9-80de-a202-fac79a1f8745" class="" dir="auto">
+</p><p id="42dc6679-efa9-8050-a766-f36b585ea52d" class="" dir="auto">
+</p><p id="42dc6679-efa9-80a6-9984-f304958c2b35" class="" dir="auto">
+</p><p id="42dc6679-efa9-8023-83c7-ea6602c0eb51" class="" dir="auto">
+</p><p id="42dc6679-efa9-806a-a1ae-cbc13a8ce176" class="" dir="auto">
+</p><p id="42dc6679-efa9-80fd-b96c-fae7ef9d47d8" class="" dir="auto">
+</p><p id="42dc6679-efa9-8051-8ccb-ef8348b6dca6" class="" dir="auto">        </p></div><div id="42dc6679-efa9-8038-8243-e269530e225b" style="width:50%" class="column" data-notion-column-ratio="0.5" dir="auto"><pre id="42dc6679-efa9-8099-88b7-e7e1ded8eca3" class="code code-wrap" data-notion-code-syntax="mermaid"><code class="language-mermaid" style="white-space:pre-wrap;word-break:break-all">flowchart TD
+A[&quot;Entrada RGB&lt;br/&gt;3 × 64 × 64&quot;]
+B[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;16 filtros · Kernel 3×3&lt;br/&gt;16 × 64 × 64&quot;]
+C[&quot;MaxPool2d&lt;br/&gt;16 × 32 × 32&quot;]
+D[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;32 filtros · Kernel 3×3&lt;br/&gt;32 × 32 × 32&quot;]
+E[&quot;MaxPool2d&lt;br/&gt;32 × 16 × 16&quot;]
+F[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;64 filtros · Kernel 3×3&lt;br/&gt;64 × 16 × 16&quot;]
+G[&quot;MaxPool2d&lt;br/&gt;64 × 8 × 8&quot;]
+H[&quot;Conv2d + BatchNorm + ReLU&lt;br/&gt;128 filtros · Kernel 3×3&lt;br/&gt;128 × 8 × 8&quot;]
+I[&quot;MaxPool2d&lt;br/&gt;128 × 4 × 4&quot;]
+J[&quot;AdaptiveAvgPool2d&lt;br/&gt;64 × 1 × 1&quot;]
+K[&quot;Flatten&lt;br/&gt;256 elementos&quot;]
+L[&quot;Linear + ReLU&lt;br/&gt;64 neuronas&lt;br/&gt;16.448 parámetros&quot;]
+M[&quot;Dropout&lt;br/&gt;p = 0.3&quot;]
+N[&quot;Linear&lt;br/&gt;9 clases de salida&quot;]
+O[&quot;Total: 40.841 parámetros&quot;]
+
+A --&gt; B --&gt; C --&gt; D --&gt; E --&gt; F --&gt; G --&gt; H --&gt; I --&gt; J --&gt; K --&gt; L --&gt; M --&gt; N --&gt; O
+
+classDef entrada fill:#eeeeee,stroke:#888888,color:#333333
+classDef convolucion fill:#dbeafe,stroke:#518dc1,color:#183d60
+classDef reduccion fill:#ede4fa,stroke:#9a80c1,color:#503b75
+classDef clasificacion fill:#fcebd5,stroke:#c2964b,color:#79551d
+classDef salida fill:#dcf2e3,stroke:#52956c,color:#245d38
+classDef total fill:#eeeeee,stroke:#888888,color:#333333
+
+class A entrada
+class B,C,D,E,F,G,H,I convolucion
+class J,K reduccion
+class L,M clasificacion
+class N salida
+class O total</code></pre><p id="42dc6679-efa9-801e-ac2b-cc8f5ee8f2c3" class="" dir="auto"><em>Figura 9.2 Red Neuronal Modificada</em></p></div></div><ul id="42dc6679-efa9-8094-b796-e98ca5680661" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Incorporación de una cuarta capa convolucional con 128 canales, esta modificación permite analizar texturas más complejas, lo cual es útil para diferenciar imágenes de biomas similares, por ejemplo.</li></ul><ul id="42dc6679-efa9-8040-8586-d5c5507b4c2b" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Modificación de <em>AdaptiveAvgPool2d</em>, el valor output_size ha sido puesto a 1, en lugar de 2; de esta forma tendremos 128 características globales (en lugar de 256) reduciendo drásticamente los parámetros de la capa <em>Linear</em> posterior, evitando overfitting.</li></ul><h2 id="42dc6679-efa9-8052-8d47-ea626d1dfb56" class="" dir="auto"><strong>Resultados:</strong></h2><figure id="42dc6679-efa9-8048-8994-e23dc2fb1f84" class="image" data-notion-image="image%2025.png" dir="ltr"><a href="image%2025.png"><img style="width:864px" src="image%2025.png"/></a></figure><figure id="42dc6679-efa9-8025-a0d1-f087d25fcb5b" class="image" data-notion-image="image%2026.png" dir="ltr"><a href="image%2026.png"><img style="width:480px" src="image%2026.png"/></a></figure><p id="42dc6679-efa9-80ab-8032-cf46cad33f1b" class="" dir="auto">Como se puede ver en la gráfica de la entropía, prácticamente no hay overfitting, (salvo agunos picos entre las épocas 10 y 22); además dicha gráfica tiende a 0, tanto en el entrenamiento como en la validación, por lo tanto el resultado de la gráfica es muy bueno, pero aún así empeora un poco con respecto a la gráfica de la prueba anterior.</p><p id="42dc6679-efa9-8019-836f-d3cbb050288a" class="" dir="auto">Sin embargo, la gráfica de aciertos es una de las mejores gráficas obtenidas hasta el momento en el conjunto de todas las pruebas realizadas, el porcentaje de acierto oscila en torno al 100% !!!</p><p id="42dc6679-efa9-80dc-84d0-e072ab455403" class="" dir="auto">Estos resultados, aparentemente buenos en casi todos los aspectos, también tienen su falla. Haciendo pruebas con otras imágenes, he llegado a las siguientes conclusiones.</p><ul id="42dc6679-efa9-80b3-94c3-e359d1b5b92a" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Todas las imágenes que deberían ser clasificadas como null, han sido correctamente clasificadas</li></ul><ul id="42dc6679-efa9-800c-bda9-fe3f6e279a7c" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Con la mayoría de los biomas que he probado también clasifica correctamente, salvo algunas excepciones</li></ul><ul id="42dc6679-efa9-80cf-85c2-cea217224381" class="bulleted-list" dir="auto"><li style="list-style-type:disc">No ha clasificado correctamente <strong>NI UNA IMAGEN</strong> de snowy tundra (he probado con 5 o 6 imágenes, algunas bastante claras) , mientras que en los entrenamientos casi no falla, y la precisión de la red con este bioma es, supuestamente de más de un 90%. Creo que confunde el snowy_tundra con el desierto, y la mayoría de las veces lo confunde también con el Null.(Tengo que revisar el dataset de snowy tundra, para comprobar si el problema está en la Red o en el Dataset).</li></ul><figure id="42dc6679-efa9-80ed-b8b1-ce744bc161a6" class="image" data-notion-image="SnowyTundra.png" dir="ltr"><a href="SnowyTundra.png"><img style="width:912px" src="SnowyTundra.png"/></a></figure><p id="42dc6679-efa9-8054-aad8-fdda16967696" class="" dir="auto">Para las siguientes pruebas, quizá haya que revertir alguna de las configuraciones nuevas que se le han añadido a la red en esta prueba; con respecto a los hiperparámetros, en principio se deberían mantener con los valores asignados en esta prueba, salvo que se encuentre algún fallo debido a estos valores. Estamos cada vez más cerca de dar con la red más óptima, pero aún hay que afinar un poco más la red.</p><figure id="42dc6679-efa9-80cb-b82a-c53c986c6fbd" dir="ltr"><div class="source"><a href="biomas_cnn.pth" data-notion-file="biomas_cnn.pth" data-notion-file-alias="biomas_cnn.pth">biomas_cnn.pth</a></div></figure><figure id="42dc6679-efa9-80a8-ae58-e4f8ca37e4f4" dir="ltr"><div class="source"><a href="epocas.csv" data-notion-file="epocas.csv" data-notion-file-alias="epocas.csv">epocas.csv</a></div></figure><figure id="42dc6679-efa9-8051-b876-fc2ca3b0022d" dir="ltr"><div class="source"><a href="particiones.csv" data-notion-file="particiones.csv" data-notion-file-alias="particiones.csv">particiones.csv</a></div></figure><figure id="42dc6679-efa9-8028-b67d-e596256d20ac" dir="ltr"><div class="source"><a href="predicciones_test.csv" data-notion-file="predicciones_test.csv" data-notion-file-alias="predicciones_test.csv">predicciones_test.csv</a></div></figure><figure id="42dc6679-efa9-8067-9e43-d5d7d6a5c111" dir="ltr"><div class="source"><a href="resultados.json" data-notion-file="resultados.json" data-notion-file-alias="resultados.json">resultados.json</a></div></figure><h1 id="430c6679-efa9-8062-b721-e0c687a43a3c" class="" dir="auto">Prueba 11</h1><p id="430c6679-efa9-80c0-8fdf-c735df90f3d8" class="" dir="auto">Hemos detectado que el problema está en que solo detecta si es plano y tiene nieve, como se vea desde arriba o un ángulo que no sea completamente plano falla, para solventar esto cambiaremos a una clase llamada snowy, que sea simplemente una clase que te avise si estás en una zona nevada (para que te equipes acorde y entrene con variedad de terrenos).</p><p id="433c6679-efa9-80d2-b997-d21ea6dbff47" class="" dir="auto">Ahora simplemente hacemos un barrido para averiguar el mejor dropout rate (que puede ser razón de ser tan re-hacia a cambios) relativo al learning rate (que también puede ser una causa).</p><figure id="433c6679-efa9-8061-b9db-d5ee05681b33" dir="ltr"><div class="source"><a href="mapa_barrido_84_interactivo.html">attachment:b7e3bde4-6ce1-4f7c-a023-34e565bae880:mapa_barrido_84_interactivo.html</a></div></figure><p id="433c6679-efa9-8021-a076-e993afcb77a2" class="" dir="auto">*No lo completamos porque los siguientes elementos no daban resultados interesantes.<br/>Este nos deja que learning rate 0.0004 con dropout de 0.10 es ideal.</p><figure id="433c6679-efa9-80f2-ab7d-c55724dcbb44" class="image" data-notion-image="image%2027.png" dir="ltr"><a href="image%2027.png"><img style="width:703.9765625px" src="image%2027.png"/></a></figure><p id="433c6679-efa9-80e1-8564-cc2c93a7129b" class="" dir="auto">Ahora hacemos un barrido sobre esta para su epochs y batch size y buscamos por el mejor dejandonos con:</p><figure id="433c6679-efa9-80ed-acca-e2b8a2e741ae" dir="ltr"><div class="source"><a href="graficas_interactivas.html">attachment:c8b5f4ac-0bb2-44af-9793-a94666d813e2:graficas_interactivas.html</a></div></figure><p id="433c6679-efa9-8025-9598-e63c9c30deaa" class="" dir="auto">Esto nos deja con el resultado final:</p><figure id="433c6679-efa9-803f-bb14-c388b841f97b" class="image" data-notion-image="image%2028.png" dir="ltr"><a href="image%2028.png"><img style="width:703.9921875px" src="image%2028.png"/></a></figure><figure id="433c6679-efa9-8085-a32e-eeac3afbe91b" dir="ltr"><div class="source"><a href="biomas_cnn%201.pth" data-notion-file="biomas_cnn%201.pth" data-notion-file-alias="biomas_cnn.pth">biomas_cnn.pth</a></div></figure><p id="433c6679-efa9-80a8-bf2d-c35c41eb1e21" class="" dir="auto">y si miramos más fondo estas son sus estadísticas:</p><figure id="433c6679-efa9-80e7-a5a1-d86daedcbd67" dir="ltr"><div class="source"><a href="red_neuronal%201.txt" data-notion-file="red_neuronal%201.txt" data-notion-file-alias="red_neuronal.txt">red_neuronal.txt</a></div></figure><figure id="433c6679-efa9-80ae-854a-cd1f5a47411d" class="image" data-notion-image="curvas%203.png" dir="ltr"><a href="curvas%203.png"><img style="width:703.9921875px" src="curvas%203.png"/></a></figure><figure id="433c6679-efa9-80d0-8dd3-c441a9318ee4" class="image" data-notion-image="matriz_confusion%203.png" dir="ltr"><a href="matriz_confusion%203.png"><img style="width:704px" src="matriz_confusion%203.png"/></a></figure><figure id="433c6679-efa9-8026-a23d-c8f2115d02cd" class="image" data-notion-image="image%2029.png" dir="ltr"><a href="image%2029.png"><img style="width:2302px" src="image%2029.png"/></a></figure><p id="433c6679-efa9-806e-89f7-d61458c7c975" class="" dir="auto">A pesar que la entropía se disparó en la validación (porque dejamos ir a los falsos negativos hasta un 6% disparando la entropía) las metricas por biomas cumplen nuestras expectativas &lt; 0.5% de falsos positivos, aunque para llegar a ese caso tuvimos que sacrificar en falsos negativos. Y en general la presición se mantiene en 98% lo cual es bastante buena.</p><p id="433c6679-efa9-800c-a1f7-f9b1fa06b34d" class="" dir="auto">
+</p></div></article><span class="sans" style="font-size:14px;padding-top:2em"></span></body></html>

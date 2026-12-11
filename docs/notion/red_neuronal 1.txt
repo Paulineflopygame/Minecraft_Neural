@@ -1,0 +1,27 @@
+CNN compacta · 4 convoluciones · pooling 2x2
+Entrada RGB: 3 × 128 × 128
+Salidas: 9
+Parámetros: 164,745
+
+01  Conv2d(3, 16, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))  → (16, 128, 128)   [448 parámetros]
+02  BatchNorm2d(16, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True) → (16, 128, 128)   [32 parámetros]
+03  ReLU()                                                            → (16, 128, 128)   [0 parámetros]
+04  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (16, 64, 64)   [0 parámetros]
+05  Conv2d(16, 32, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)) → (32, 64, 64)   [4,640 parámetros]
+06  BatchNorm2d(32, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True) → (32, 64, 64)   [64 parámetros]
+07  ReLU()                                                            → (32, 64, 64)   [0 parámetros]
+08  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (32, 32, 32)   [0 parámetros]
+09  Conv2d(32, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)) → (64, 32, 32)   [18,496 parámetros]
+10  BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True) → (64, 32, 32)   [128 parámetros]
+11  ReLU()                                                            → (64, 32, 32)   [0 parámetros]
+12  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (64, 16, 16)   [0 parámetros]
+13  Conv2d(64, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)) → (128, 16, 16)   [73,856 parámetros]
+14  BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True) → (128, 16, 16)   [256 parámetros]
+15  ReLU()                                                            → (128, 16, 16)   [0 parámetros]
+16  MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False) → (128, 8, 8)   [0 parámetros]
+17  AdaptiveAvgPool2d(output_size=2)                                  → (128, 2, 2)   [0 parámetros]
+18  Flatten(start_dim=1, end_dim=-1)                                  → (512,)   [0 parámetros]
+19  Linear(in_features=512, out_features=128, bias=True)              → (128,)   [65,664 parámetros]
+20  ReLU()                                                            → (128,)   [0 parámetros]
+21  Dropout(p=0.1, inplace=False)                                     → (128,)   [0 parámetros]
+22  Linear(in_features=128, out_features=9, bias=True)                → (9,)   [1,161 parámetros]

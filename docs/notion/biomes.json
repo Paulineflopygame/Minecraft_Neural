@@ -1,0 +1,254 @@
+[
+  {
+    "name": "badlands",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\badlands",
+    "use": false,
+    "count": 108
+  },
+  {
+    "name": "badlands_plateau",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\badlands_plateau",
+    "use": false,
+    "count": 42
+  },
+  {
+    "name": "beach",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\beach",
+    "use": false,
+    "count": 426
+  },
+  {
+    "name": "birch_forest",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\birch_forest",
+    "use": true,
+    "count": 816
+  },
+  {
+    "name": "birch_forest_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\birch_forest_hills",
+    "use": false,
+    "count": 282
+  },
+  {
+    "name": "dark_forest",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\dark_forest",
+    "use": false,
+    "count": 810
+  },
+  {
+    "name": "dark_forest_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\dark_forest_hills",
+    "use": false,
+    "count": 60
+  },
+  {
+    "name": "desert",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\desert",
+    "use": true,
+    "count": 1530
+  },
+  {
+    "name": "desert_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\desert_hills",
+    "use": false,
+    "count": 474
+  },
+  {
+    "name": "desert_lakes",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\desert_lakes",
+    "use": false,
+    "count": 84
+  },
+  {
+    "name": "flower_forest",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\flower_forest",
+    "use": false,
+    "count": 126
+  },
+  {
+    "name": "forest",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\forest",
+    "use": true,
+    "count": 2724
+  },
+  {
+    "name": "frozen_ocean",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\frozen_ocean",
+    "use": false,
+    "count": 102
+  },
+  {
+    "name": "frozen_river",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\frozen_river",
+    "use": false,
+    "count": 48
+  },
+  {
+    "name": "giant_tree_taiga",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\giant_tree_taiga",
+    "use": false,
+    "count": 270
+  },
+  {
+    "name": "giant_tree_taiga_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\giant_tree_taiga_hills",
+    "use": false,
+    "count": 90
+  },
+  {
+    "name": "gravelly_mountains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\gravelly_mountains",
+    "use": false,
+    "count": 78
+  },
+  {
+    "name": "jungle",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\jungle",
+    "use": false,
+    "count": 300
+  },
+  {
+    "name": "jungle_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\jungle_hills",
+    "use": false,
+    "count": 144
+  },
+  {
+    "name": "lukewarm_ocean",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\lukewarm_ocean",
+    "use": false,
+    "count": 18
+  },
+  {
+    "name": "modified_gravelly_mountains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\modified_gravelly_mountains",
+    "use": false,
+    "count": 108
+  },
+  {
+    "name": "mountains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\mountains",
+    "use": false,
+    "count": 2466
+  },
+  {
+    "name": "Null",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\Null",
+    "use": true,
+    "count": 2048
+  },
+  {
+    "name": "Plains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\Plains",
+    "use": true,
+    "count": 3012
+  },
+  {
+    "name": "river",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\river",
+    "use": false,
+    "count": 396
+  },
+  {
+    "name": "savanna",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\savanna",
+    "use": true,
+    "count": 1002
+  },
+  {
+    "name": "savanna_plateau",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\savanna_plateau",
+    "use": false,
+    "count": 162
+  },
+  {
+    "name": "snowy_beach",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\snowy_beach",
+    "use": false,
+    "count": 114
+  },
+  {
+    "name": "snowy_mountains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\snowy_mountains",
+    "use": false,
+    "count": 474
+  },
+  {
+    "name": "snowy_taiga",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\snowy_taiga",
+    "use": false,
+    "count": 324
+  },
+  {
+    "name": "snowy_taiga_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\snowy_taiga_hills",
+    "use": false,
+    "count": 90
+  },
+  {
+    "name": "snowy_taiga_mountains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\snowy_taiga_mountains",
+    "use": false,
+    "count": 6
+  },
+  {
+    "name": "snowy_tundra",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\snowy_tundra",
+    "use": true,
+    "count": 1254
+  },
+  {
+    "name": "sunflower_plains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\sunflower_plains",
+    "use": false,
+    "count": 174
+  },
+  {
+    "name": "swamp",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\swamp",
+    "use": true,
+    "count": 665
+  },
+  {
+    "name": "taiga",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\taiga",
+    "use": true,
+    "count": 1596
+  },
+  {
+    "name": "taiga_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\taiga_hills",
+    "use": false,
+    "count": 354
+  },
+  {
+    "name": "taiga_mountains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\taiga_mountains",
+    "use": false,
+    "count": 36
+  },
+  {
+    "name": "tall_birch_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\tall_birch_hills",
+    "use": false,
+    "count": 24
+  },
+  {
+    "name": "wooded_badlands_plateau",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\wooded_badlands_plateau",
+    "use": false,
+    "count": 60
+  },
+  {
+    "name": "wooded_hills",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\wooded_hills",
+    "use": false,
+    "count": 708
+  },
+  {
+    "name": "wooded_mountains",
+    "folder": "C:\\Users\\USUARIO\\PycharmProjects\\Minecraft_Neural_2\\minecraft_biomas\\minecraft_biomas\\wooded_mountains",
+    "use": false,
+    "count": 612
+  }
+]
