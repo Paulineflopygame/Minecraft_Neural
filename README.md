@@ -1,3 +1,5 @@
+https://app.notion.com/p/Pruebas-Red-Neuronal-41fc6679efa980afa2e6fd873d0535cb?source=copy_link
+
 # Minecraft Neural
 
 Aplicación de escritorio para clasificar biomas de Minecraft con Python,
